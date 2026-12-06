@@ -15,6 +15,7 @@ AB_OTA_UPDATER := false
 BOARD_BOOTCONFIG := \
     $(MAINLINE_COMMON_ANDROIDBOOT_PARAMS) \
     $(MAINLINE_QCOM_SOC_ANDROIDBOOT_PARAMS) \
+    androidboot.apex.early_adbd=true \
     androidboot.hardware=r8q_mainline \
     androidboot.verifiedbootstate=orange
 
