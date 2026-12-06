@@ -16,6 +16,7 @@ PRODUCT_AAPT_PREF_CONFIG := xxhdpi
 
 # Audio
 TARGET_AUDIO_HAL := none
+TARGET_AUDIO_POLICY := none
 
 # Bluetooth
 TARGET_BLUETOOTH_HAL := none
