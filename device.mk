@@ -21,9 +21,6 @@ TARGET_AUDIO_POLICY := none
 # Bluetooth
 TARGET_BLUETOOTH_HAL := none
 
-# Boot
-TARGET_BOOT_HAL := grub
-
 # Bootanimation
 TARGET_BOOTANIMATION_HALF_RES := true
 TARGET_SCREEN_HEIGHT := 2400
