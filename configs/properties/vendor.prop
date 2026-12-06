@@ -1,0 +1,7 @@
+# Remoteproc
+vendor.remoteproc.5c00000_remoteproc.ignore=1
+vendor.remoteproc.8300000_remoteproc.ignore=1
+vendor.remoteproc.17300000_remoteproc.ignore=1
+
+# ZRAM
+persist.sys.zram_enabled=1

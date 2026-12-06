@@ -1,0 +1,123 @@
+#
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
+DEVICE_PATH := device/samsung/r8q_mainline
+
+# SoC
+TARGET_QCOM_SOC := sm8250
+
+# Inherit from mainline/qcom-common
+$(call inherit-product, device/mainline/qcom-common/mainline_qcom-common.mk)
+
+# AAPT
+PRODUCT_AAPT_PREF_CONFIG := xxhdpi
+
+# Audio
+TARGET_AUDIO_HAL := none
+
+# Bluetooth
+TARGET_BLUETOOTH_HAL := none
+
+# Boot
+TARGET_BOOT_HAL := grub
+
+# Bootanimation
+TARGET_BOOTANIMATION_HALF_RES := true
+TARGET_SCREEN_HEIGHT := 2400
+TARGET_SCREEN_WIDTH := 1080
+
+# Dalvik heap
+$(call inherit-product, frameworks/native/build/phone-xhdpi-6144-dalvik-heap.mk)
+
+# Debugging
+TARGET_CONSOLE_AS_ROOT := true
+TARGET_ENABLE_EARLY_ADBD := true
+
+# Display
+TARGET_LIGHT_HAL_SCAN_FOR_BACKLIGHT_DEVICES := true
+
+# Dynamic partitions
+PRODUCT_USE_DYNAMIC_PARTITIONS := true
+
+# Firmware
+PRODUCT_PACKAGES += \
+    r8q_firmware_a650 \
+    r8q_firmware_qca6390
+
+ifneq ($(wildcard vendor/samsung/r8q-firmware),)
+PRODUCT_COPY_FILES += \
+    vendor/samsung/r8q-firmware/adreno/a650_zap.mbn:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8250/a650_zap.mbn \
+    vendor/samsung/r8q-firmware/adreno/a650_zap.b00:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8250/a650_zap.b00 \
+    vendor/samsung/r8q-firmware/adreno/a650_zap.b01:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8250/a650_zap.b01 \
+    vendor/samsung/r8q-firmware/adreno/a650_zap.b02:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8250/a650_zap.b02
+else
+$(warning vendor/samsung/r8q-firmware not found; Adreno 650 zap shader will be missing)
+endif
+
+# HIDL
+PRODUCT_PACKAGES += \
+    vndservicemanager
+
+# Images
+PRODUCT_BUILD_BOOT_IMAGE := true
+PRODUCT_BUILD_RAMDISK_IMAGE := true
+PRODUCT_BUILD_RECOVERY_IMAGE := true
+PRODUCT_BUILD_VENDOR_BOOT_IMAGE := true
+
+# Init
+PRODUCT_PACKAGES += \
+    e2fsck_ramdisk \
+    fstab.r8q_mainline \
+    fstab.r8q_mainline.vendor_ramdisk \
+    init.r8q_mainline.rc \
+    init.recovery.r8q_mainline.rc \
+    ueventd.r8q_mainline.rc
+
+PRODUCT_PACKAGES += \
+    use_memfd.rc \
+    zram.rc
+
+$(call soong_config_set,libinit,vendor_init_lib,//$(DEVICE_PATH):init_r8q_mainline)
+$(call soong_config_set,mainline_common_libinit,set_properties_from,devicetree)
+
+# Kernel
+PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
+
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/configs/modprobe/modules.blocklist:$(TARGET_COPY_OUT_VENDOR_DLKM)/lib/modules/modules.blocklist
+
+PRODUCT_PACKAGES += \
+    modules.load.normal
+
+# Overlays
+DEVICE_PACKAGE_OVERLAYS += \
+    $(DEVICE_PATH)/overlays/overlay
+
+# Permissions
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.touchscreen.multitouch.jazzhand.xml:$(TARGET_COPY_OUT_ODM)/etc/permissions/android.hardware.touchscreen.multitouch.jazzhand.xml \
+    frameworks/native/data/etc/android.hardware.usb.accessory.xml:$(TARGET_COPY_OUT_ODM)/etc/permissions/android.hardware.usb.accessory.xml \
+    frameworks/native/data/etc/android.hardware.wifi.direct.xml:$(TARGET_COPY_OUT_ODM)/etc/permissions/android.hardware.wifi.direct.xml
+
+# Power
+TARGET_SUPPORTS_SUSPEND := false
+
+# Recovery
+PRODUCT_COPY_FILES += \
+    system/extras/ext4_utils/mke2fs.conf:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/mke2fs.conf
+
+# Scoped storage
+$(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
+
+# Shipping API level
+TARGET_FOLLOWS_LATEST_SHIPPING_API_LEVEL := true
+
+# Soong namespaces
+PRODUCT_SOONG_NAMESPACES += \
+    $(DEVICE_PATH) \
+    kernel/mainline/configs
+
+# VINTF
+TARGET_FOLLOWS_LATEST_VINTF_TARGET_LEVEL := true

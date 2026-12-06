@@ -1,0 +1,16 @@
+# Wi-Fi (QCA6390 over PCIe/MHI)
+phy-qcom-qmp-pcie
+pwrseq-qcom-wcn
+pci-pwrctrl-pwrseq
+mhi
+qrtr
+qrtr-mhi
+ath11k
+ath11k_pci
+
+# Camera
+camcc-sm8250
+i2c-qcom-cci
+hi847
+ak7375
+qcom-camss

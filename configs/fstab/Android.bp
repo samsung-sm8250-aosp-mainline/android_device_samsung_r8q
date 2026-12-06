@@ -1,0 +1,12 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+prebuilt_etc {
+    name: "fstab.r8q_mainline",
+    src: "fstab.r8q_mainline",
+    vendor: true,
+    vendor_ramdisk_available: true,
+    recovery_available: true,
+}

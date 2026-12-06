@@ -1,0 +1,7 @@
+gpi.ko
+i2c-qcom-geni.ko
+qcom-refgen-regulator.ko
+max77705.ko
+max77705_charger.ko
+max77705_usbc.ko
+max17042_battery.ko

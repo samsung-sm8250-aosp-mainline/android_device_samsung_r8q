@@ -1,0 +1,34 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+prebuilt_firmware {
+    name: "r8q_firmware_a650",
+    srcs: [
+        "qcom/a650_gmu.bin",
+        "qcom/a650_sqe.fw",
+    ],
+    dsts: [
+        "a650_gmu.bin",
+        "a650_sqe.fw",
+    ],
+    relative_install_path: "qcom",
+    soc_specific: true,
+}
+
+prebuilt_firmware {
+    name: "r8q_firmware_qca6390",
+    srcs: [
+        "ath11k/QCA6390/hw2.0/amss.bin",
+        "ath11k/QCA6390/hw2.0/board-2.bin",
+        "ath11k/QCA6390/hw2.0/m3.bin",
+    ],
+    dsts: [
+        "amss.bin",
+        "board-2.bin",
+        "m3.bin",
+    ],
+    relative_install_path: "ath11k/QCA6390/hw2.0",
+    soc_specific: true,
+}
