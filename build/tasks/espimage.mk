@@ -80,4 +80,6 @@ espimage-nodeps:
 	@echo "make $(INSTALLED_R8Q_ESPIMAGE_TARGET): ignoring dependencies"
 	$(call make-espimage-target)
 
+PROP_DICTIONARY_IMAGES += cache
+
 endif
