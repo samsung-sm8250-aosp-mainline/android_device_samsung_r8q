@@ -18,8 +18,7 @@ $(call inherit-product, hardware/mainline/samsung-common/samsung-common.mk)
 PRODUCT_AAPT_PREF_CONFIG := xxhdpi
 
 # Audio
-TARGET_AUDIO_HAL := none
-TARGET_AUDIO_POLICY := none
+TARGET_AUDIO_HAL := default-aidl
 
 # Bluetooth
 TARGET_BLUETOOTH_HAL := none
