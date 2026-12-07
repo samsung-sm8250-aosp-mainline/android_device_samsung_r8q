@@ -17,6 +17,7 @@ BOARD_BOOTCONFIG := \
     $(MAINLINE_QCOM_SOC_ANDROIDBOOT_PARAMS) \
     androidboot.apex.early_adbd=true \
     androidboot.hardware=r8q_mainline \
+    androidboot.serialno=R8QMAINLINE01 \
     androidboot.verifiedbootstate=orange
 
 BOARD_KERNEL_CMDLINE := \
