@@ -1,0 +1,20 @@
+type modemmanager, domain;
+type modemmanager_exec, exec_type, vendor_file_type, file_type;
+
+init_daemon_domain(modemmanager)
+net_domain(modemmanager)
+
+allow modemmanager self:capability { net_admin net_raw };
+allow modemmanager self:netlink_kobject_uevent_socket create_socket_perms_no_ioctl;
+allow modemmanager self:qipcrtr_socket create_socket_perms_no_ioctl;
+
+allow modemmanager device:dir r_dir_perms;
+allow modemmanager wwan_device:chr_file rw_file_perms;
+
+allow modemmanager sysfs:dir r_dir_perms;
+allow modemmanager sysfs_net:dir r_dir_perms;
+allow modemmanager sysfs_net:file rw_file_perms;
+
+allow modemmanager vendor_dbus_data_file:dir search;
+allow modemmanager vendor_dbus_data_file:sock_file write;
+allow modemmanager vendor_dbus_daemon:unix_stream_socket connectto;
