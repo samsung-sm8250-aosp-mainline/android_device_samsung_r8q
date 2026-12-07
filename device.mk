@@ -108,6 +108,12 @@ PRODUCT_COPY_FILES += \
 # Power
 TARGET_SUPPORTS_SUSPEND := false
 
+# Radio
+TARGET_RADIO_HAL := mm-radio
+
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.telephony.default_network=9
+
 # Recovery
 PRODUCT_COPY_FILES += \
     system/extras/ext4_utils/mke2fs.conf:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/mke2fs.conf
