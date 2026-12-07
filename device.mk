@@ -23,6 +23,12 @@ TARGET_AUDIO_HAL := default-aidl
 # Bluetooth
 TARGET_BLUETOOTH_HAL := default-aidl
 
+PRODUCT_PACKAGES += \
+    bdaddr
+
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.vendor.bt.bdaddr_path=/mnt/vendor/efs/bluetooth/bt_addr
+
 # Bootanimation
 TARGET_BOOTANIMATION_HALF_RES := true
 TARGET_SCREEN_HEIGHT := 2400
