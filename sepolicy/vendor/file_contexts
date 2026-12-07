@@ -1,2 +1,4 @@
+/(vendor|system/vendor)/bin/dbus-daemon		u:object_r:vendor_dbus_daemon_exec:s0
 /(vendor|system/vendor)/bin/sdx55_sahara		u:object_r:sdx55_sahara_exec:s0
 /dev/mhi[0-9]+_(SAHARA|EFS)			u:object_r:mhi_uci_device:s0
+/data/vendor/dbus(/.*)?				u:object_r:vendor_dbus_data_file:s0
