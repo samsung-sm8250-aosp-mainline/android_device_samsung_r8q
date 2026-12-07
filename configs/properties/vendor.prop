@@ -1,3 +1,6 @@
+# Camera
+vendor.camera.wait_internal_count=3
+
 # Display
 vendor.hwc.drm.device=/dev/dri/card1
 
