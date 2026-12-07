@@ -31,6 +31,7 @@ BOARD_KERNEL_CMDLINE := \
     irqchip.gicv3_pseudo_nmi=1 \
     msm.r8q_zap_dyn=1 \
     msm.r8q_zap_secvid=0 \
+    panic=30 \
     pd_ignore_unused
 
 BOARD_BOOTCONFIG += androidboot.selinux=permissive
