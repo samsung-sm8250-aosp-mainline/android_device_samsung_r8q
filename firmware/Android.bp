@@ -46,3 +46,10 @@ prebuilt_firmware {
     relative_install_path: "qca",
     soc_specific: true,
 }
+
+install_symlink {
+    name: "r8q_firmware_sdx55m_symlink",
+    soc_specific: true,
+    installed_location: "firmware/sdx55m",
+    symlink_target: "/vendor/firmware-modem/image/sdx55m",
+}
