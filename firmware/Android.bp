@@ -32,3 +32,17 @@ prebuilt_firmware {
     relative_install_path: "ath11k/QCA6390/hw2.0",
     soc_specific: true,
 }
+
+prebuilt_firmware {
+    name: "r8q_firmware_qca6390_bt",
+    srcs: [
+        "qca/htbtfw20.tlv",
+        "qca/htnv20.bin",
+    ],
+    dsts: [
+        "htbtfw20.tlv",
+        "htnv20.bin",
+    ],
+    relative_install_path: "qca",
+    soc_specific: true,
+}

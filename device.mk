@@ -44,7 +44,8 @@ PRODUCT_USE_DYNAMIC_PARTITIONS := true
 # Firmware
 PRODUCT_PACKAGES += \
     r8q_firmware_a650 \
-    r8q_firmware_qca6390
+    r8q_firmware_qca6390 \
+    r8q_firmware_qca6390_bt
 
 ifneq ($(wildcard vendor/samsung/r8q-firmware),)
 PRODUCT_COPY_FILES += \
