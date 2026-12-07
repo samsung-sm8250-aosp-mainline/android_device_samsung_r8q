@@ -111,6 +111,9 @@ PRODUCT_COPY_FILES += \
 # Scoped storage
 $(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
 
+# Sensors
+TARGET_SENSORS_HAL := none
+
 # Shipping API level
 TARGET_FOLLOWS_LATEST_SHIPPING_API_LEVEL := true
 
