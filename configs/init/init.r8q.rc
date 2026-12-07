@@ -5,6 +5,11 @@
 
 import /vendor/etc/init/hw/init.mainline.qcom.rc
 
+# Bluetooth
+on post-fs
+    copy /mnt/vendor/efs/bluetooth/bt_addr /mnt/vendor/bt_addr
+    chmod 0444 /mnt/vendor/bt_addr
+
 # CPU idle workaround for SM8250 core wedge
 on early-boot
     write /sys/devices/system/cpu/cpu0/cpuidle/state1/disable 1

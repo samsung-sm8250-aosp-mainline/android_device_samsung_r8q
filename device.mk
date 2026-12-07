@@ -27,7 +27,7 @@ PRODUCT_PACKAGES += \
     bdaddr
 
 PRODUCT_VENDOR_PROPERTIES += \
-    ro.vendor.bt.bdaddr_path=/mnt/vendor/efs/bluetooth/bt_addr
+    ro.vendor.bt.bdaddr_path=/mnt/vendor/bt_addr
 
 # Bootanimation
 TARGET_BOOTANIMATION_HALF_RES := true
