@@ -76,17 +76,17 @@ PRODUCT_BUILD_VENDOR_BOOT_IMAGE := true
 # Init
 PRODUCT_PACKAGES += \
     e2fsck_ramdisk \
-    fstab.r8q_mainline \
-    fstab.r8q_mainline.vendor_ramdisk \
-    init.r8q_mainline.rc \
-    init.recovery.r8q_mainline.rc \
-    ueventd.r8q_mainline.rc
+    fstab.r8q \
+    fstab.r8q.vendor_ramdisk \
+    init.r8q.rc \
+    init.recovery.r8q.rc \
+    ueventd.r8q.rc
 
 PRODUCT_PACKAGES += \
     use_memfd.rc \
     zram.rc
 
-$(call soong_config_set,libinit,vendor_init_lib,//$(DEVICE_PATH):init_r8q_mainline)
+$(call soong_config_set,libinit,vendor_init_lib,//$(DEVICE_PATH):init_r8q)
 $(call soong_config_set,mainline_common_libinit,set_properties_from,devicetree)
 
 # Kernel

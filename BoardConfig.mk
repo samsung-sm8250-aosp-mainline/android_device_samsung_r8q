@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
-USES_DEVICE_SAMSUNG_R8Q_MAINLINE := true
+USES_DEVICE_SAMSUNG_R8Q := true
 
 # Inherit from mainline/qcom-common
 include device/mainline/qcom-common/BoardConfigMainlineQcomCommon.mk
@@ -16,7 +16,7 @@ BOARD_BOOTCONFIG := \
     $(MAINLINE_COMMON_ANDROIDBOOT_PARAMS) \
     $(MAINLINE_QCOM_SOC_ANDROIDBOOT_PARAMS) \
     androidboot.apex.early_adbd=true \
-    androidboot.hardware=r8q_mainline \
+    androidboot.hardware=r8q \
     androidboot.serialno=R8QMAINLINE01 \
     androidboot.verifiedbootstate=orange
 
@@ -124,7 +124,7 @@ BOARD_RAMDISK_USE_LZ4 := true
 
 # Recovery
 TARGET_RECOVERY_DENSITY := xxhdpi
-TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/configs/fstab/fstab.r8q_mainline
+TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/configs/fstab/fstab.r8q
 
 # Releasetools
 TARGET_RELEASETOOLS_EXTENSIONS := $(DEVICE_PATH)/misc

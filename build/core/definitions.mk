@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
-ifeq ($(USES_DEVICE_SAMSUNG_R8Q_MAINLINE),true)
+ifeq ($(USES_DEVICE_SAMSUNG_R8Q),true)
 
 ESP_PARTITION_NAME := cache
 

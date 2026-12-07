@@ -4,8 +4,8 @@
 //
 
 prebuilt_etc {
-    name: "fstab.r8q_mainline",
-    src: "fstab.r8q_mainline",
+    name: "fstab.r8q",
+    src: "fstab.r8q",
     vendor: true,
     vendor_ramdisk_available: true,
     recovery_available: true,

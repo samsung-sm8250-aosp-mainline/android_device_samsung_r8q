@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
-ifeq ($(USES_DEVICE_SAMSUNG_R8Q_MAINLINE),true)
+ifeq ($(USES_DEVICE_SAMSUNG_R8Q),true)
 
 BOOTMGR_SHARED_LIBS_64_DIR := prebuilts/bootmgr/lib64
 BOOTMGR_TOOLS_64_EXEC_ENV := $(BOOTMGR_SHARED_LIBS_64_DIR)/ld-linux-x86-64.so.2 --library-path $(BOOTMGR_SHARED_LIBS_64_DIR)

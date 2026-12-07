@@ -16,8 +16,8 @@ $(call inherit-product, vendor/lineage/config/common_full_phone.mk)
 # Inherit from device
 $(call inherit-product, device/samsung/r8q_mainline/device.mk)
 
-PRODUCT_NAME := lineage_r8q_mainline
-PRODUCT_DEVICE := r8q_mainline
+PRODUCT_NAME := lineage_r8q
+PRODUCT_DEVICE := r8q
 PRODUCT_BRAND := samsung
 PRODUCT_MANUFACTURER := samsung
 PRODUCT_MODEL := Galaxy S20 FE 5G
