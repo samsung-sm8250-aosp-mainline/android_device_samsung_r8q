@@ -1,6 +1,9 @@
 # Display
 vendor.hwc.drm.device=/dev/dri/card1
 
+# HWUI
+debug.hwui.renderer=skiagl
+
 # Remoteproc
 vendor.remoteproc.adsp.ignore=1
 vendor.remoteproc.cdsp.ignore=1
