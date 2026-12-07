@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
-DEVICE_PATH := device/samsung/r8q_mainline
+DEVICE_PATH := device/samsung/r8q
 
 # SoC
 TARGET_QCOM_SOC := sm8250

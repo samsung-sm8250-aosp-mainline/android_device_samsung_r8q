@@ -1,1 +1,1 @@
-require board=r8q_mainline|r8q
+require board=r8q
