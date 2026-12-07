@@ -15,3 +15,13 @@ vendor.remoteproc.mpss.ignore=1
 
 # ZRAM
 persist.sys.zram_enabled=1
+
+# Vibrator
+vendor.vibrator.resonant_frequency_hz=180
+vendor.vibrator.effect.tick.duration_ms=8
+vendor.vibrator.effect.texture_tick.duration_ms=6
+vendor.vibrator.effect.click.duration_ms=14
+vendor.vibrator.effect.heavy_click.duration_ms=22
+vendor.vibrator.effect.double_click.duration_ms=25
+vendor.vibrator.effect.pop.duration_ms=8
+vendor.vibrator.effect.thud.duration_ms=25
