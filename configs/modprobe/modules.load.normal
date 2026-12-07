@@ -18,6 +18,10 @@ mhi_net
 qrtr-tun
 rmnet
 
+# Haptics
+pwm-clk
+max77693-haptic
+
 # Bluetooth (QCA6390 over UART6)
 rfkill
 bluetooth
