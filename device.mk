@@ -21,7 +21,7 @@ PRODUCT_AAPT_PREF_CONFIG := xxhdpi
 TARGET_AUDIO_HAL := default-aidl
 
 # Bluetooth
-TARGET_BLUETOOTH_HAL := none
+TARGET_BLUETOOTH_HAL := default-aidl
 
 # Bootanimation
 TARGET_BOOTANIMATION_HALF_RES := true
@@ -97,6 +97,9 @@ DEVICE_PACKAGE_OVERLAYS += \
     $(DEVICE_PATH)/overlays/overlay
 
 # Permissions
+PRODUCT_PACKAGES += \
+    android.hardware.bluetooth_le.prebuilt.xml
+
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.touchscreen.multitouch.jazzhand.xml:$(TARGET_COPY_OUT_ODM)/etc/permissions/android.hardware.touchscreen.multitouch.jazzhand.xml \
     frameworks/native/data/etc/android.hardware.usb.accessory.xml:$(TARGET_COPY_OUT_ODM)/etc/permissions/android.hardware.usb.accessory.xml \
