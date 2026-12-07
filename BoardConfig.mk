@@ -128,3 +128,6 @@ TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/configs/fstab/fstab.r8q
 
 # Releasetools
 TARGET_RELEASETOOLS_EXTENSIONS := $(DEVICE_PATH)/misc
+
+# SELinux
+BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor

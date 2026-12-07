@@ -1,0 +1,7 @@
+type sdx55_sahara, domain;
+type sdx55_sahara_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(sdx55_sahara);
+
+allow sdx55_sahara device:dir r_dir_perms;
+allow sdx55_sahara mhi_uci_device:chr_file rw_file_perms;
+r_dir_file(sdx55_sahara, firmware_mnt_file)

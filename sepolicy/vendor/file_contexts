@@ -1,0 +1,2 @@
+/(vendor|system/vendor)/bin/sdx55_sahara		u:object_r:sdx55_sahara_exec:s0
+/dev/mhi[0-9]+_(SAHARA|EFS)			u:object_r:mhi_uci_device:s0
