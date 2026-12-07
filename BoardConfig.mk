@@ -28,6 +28,7 @@ BOARD_KERNEL_CMDLINE := \
     clk_ignore_unused \
     console=tty0 \
     i2c_qcom_geni.r8q_force_fifo=1 \
+    irqchip.gicv3_pseudo_nmi=1 \
     msm.r8q_zap_dyn=1 \
     msm.r8q_zap_secvid=0 \
     pd_ignore_unused
