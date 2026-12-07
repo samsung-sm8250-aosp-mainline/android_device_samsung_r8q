@@ -1,6 +1,9 @@
 # Display
 vendor.hwc.drm.device=/dev/dri/card1
 
+# Graphics
+ro.surface_flinger.supports_background_blur=0
+
 # HWUI
 debug.hwui.renderer=skiagl
 
