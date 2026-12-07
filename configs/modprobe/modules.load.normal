@@ -8,6 +8,15 @@ qrtr-mhi
 ath11k
 ath11k_pci
 
+# Modem (SDX55M over PCIe/MHI)
+mhi_pci_generic
+wwan
+mhi_wwan_ctrl
+mhi_wwan_mbim
+mhi_net
+qrtr-tun
+rmnet
+
 # Bluetooth (QCA6390 over UART6)
 rfkill
 bluetooth
