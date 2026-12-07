@@ -8,6 +8,15 @@ qrtr-mhi
 ath11k
 ath11k_pci
 
+# Bluetooth (QCA6390 over UART6)
+rfkill
+bluetooth
+btqca
+hci_uart
+hidp
+rfcomm
+bnep
+
 # Camera
 camcc-sm8250
 i2c-qcom-cci
