@@ -5,3 +5,6 @@
 
 firmware_directories /vendor/firmware_mnt/image/ /vendor/firmware-modem/image/ /odm/firmware/
 modalias_handling enabled
+
+/dev/mhi*                 0660   root       radio
+/dev/wwan*                0660   root       radio

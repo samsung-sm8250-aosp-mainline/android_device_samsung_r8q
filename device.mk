@@ -117,6 +117,9 @@ TARGET_SUPPORTS_SUSPEND := false
 # Radio
 TARGET_RADIO_HAL := mm-radio
 
+PRODUCT_PACKAGES += \
+    sdx55_sahara
+
 ifeq ($(wildcard device/mainline/common/optional/radio-hal_mm-radio/product.mk),)
 PRODUCT_PACKAGES += \
     ModemManager \
