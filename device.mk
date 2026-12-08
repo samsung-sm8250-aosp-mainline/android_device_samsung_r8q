@@ -103,6 +103,11 @@ PRODUCT_PACKAGES += \
 DEVICE_PACKAGE_OVERLAYS += \
     $(DEVICE_PATH)/overlays/overlay
 
+ifneq ($(LINEAGE_BUILD),)
+DEVICE_PACKAGE_OVERLAYS += \
+    $(DEVICE_PATH)/overlays/overlay-lineage
+endif
+
 # Permissions
 PRODUCT_PACKAGES += \
     android.hardware.bluetooth_le.prebuilt.xml
