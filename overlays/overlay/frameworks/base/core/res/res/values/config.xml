@@ -34,4 +34,15 @@
 
     <!-- Haptics -->
     <bool name="config_enableHapticTextHandle">true</bool>
+
+    <!-- Power and performance -->
+    <bool name="config_sustainedPerformanceModeSupported">true</bool>
+    <integer name="config_shutdownBatteryTemperature">680</integer>
+
+    <!-- Multi-user -->
+    <bool name="config_enableMultiUserUI">true</bool>
+    <integer name="config_multiuserMaximumUsers">4</integer>
+
+    <!-- Storage -->
+    <bool name="config_batterySdCardAccessibility">true</bool>
 </resources>
