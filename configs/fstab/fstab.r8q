@@ -38,7 +38,7 @@ vendor_dlkm /vendor_dlkm ext4 noatime,ro first_stage_mount,logical
 /devices/platform/soc@0/8804000.mmc/mmc_host/mmc* auto auto defaults voldmanaged=sdcard:auto,encryptable=userdata,noemulatedsd
 
 # USB
-/devices/platform/soc@0/a600000.usb/*/usb* auto auto defaults voldmanaged=usb:auto,noemulatedsd
+/devices/platform/soc@0/a6f8800.usb/a600000.usb/*/usb* auto auto defaults voldmanaged=usb:auto,noemulatedsd
 
 # Userdata
 /dev/block/by-name/userdata /data ext4 nodev,noatime,nosuid,discard latemount,check,quota,formattable
