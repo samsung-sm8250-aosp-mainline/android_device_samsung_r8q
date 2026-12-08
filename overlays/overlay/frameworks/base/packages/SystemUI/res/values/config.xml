@@ -6,4 +6,5 @@
 
 <resources>
     <bool name="doze_display_state_supported">true</bool>
+    <bool name="config_vibrateOnIconAnimation">true</bool>
 </resources>
