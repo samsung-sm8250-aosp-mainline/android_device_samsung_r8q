@@ -5,5 +5,9 @@
 -->
 
 <resources>
+    <dimen name="status_bar_header_height_keyguard">@*android:dimen/status_bar_height</dimen>
     <dimen name="rounded_corner_content_padding">20dp</dimen>
+    <dimen name="keyguard_carrier_text_margin">25dp</dimen>
+    <dimen name="physical_power_button_center_screen_location_y">975px</dimen>
+    <item name="pixel_pitch" format="float" type="dimen">62.73</item>
 </resources>
