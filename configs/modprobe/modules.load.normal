@@ -45,3 +45,6 @@ videocc-sm8250
 venus-core
 venus-dec
 venus-enc
+
+# Audio
+snd-usb-audio
