@@ -35,6 +35,9 @@ on late-fs
     # Mount RW partitions which need run fsck
     mount_all --late
 
+on post-fs-data
+    mkdir /data/vendor/sdx55_tftp 0770 root root
+
 service vendor.sdx55_sahara /vendor/bin/sdx55_sahara
     class core
     user root

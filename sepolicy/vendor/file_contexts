@@ -5,3 +5,4 @@
 /dev/mhi[0-9]+_(SAHARA|EFS)						u:object_r:mhi_uci_device:s0
 /dev/wwan[0-9a-zA-Z_-]+							u:object_r:wwan_device:s0
 /data/vendor/dbus(/.*)?							u:object_r:vendor_dbus_data_file:s0
+/data/vendor/sdx55_tftp(/.*)?						u:object_r:sdx55_tftp_data_file:s0

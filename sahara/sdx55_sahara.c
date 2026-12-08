@@ -2,9 +2,13 @@
 
 #define LOG_TAG "sdx55_sahara"
 
+#include <arpa/inet.h>
 #include <dirent.h>
+#include <endian.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
+#include <linux/qrtr.h>
 #include <poll.h>
 #include <pthread.h>
 #include <stdbool.h>
@@ -14,7 +18,9 @@
 #include <string.h>
 #include <strings.h>
 #include <sys/inotify.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 #include <unistd.h>
 
 #ifdef __ANDROID__
@@ -735,10 +741,944 @@ static void scan_dev_dir(void)
 	closedir(dir);
 }
 
+/*
+ * SDX55M QRTR TFTP server (service 4096, version 3, instance 0) and
+ * QMI UIM SIM hot-swap wake-up helper.
+ *
+ * SDX55M is an external PCIe/MHI modem (not a remoteproc), so it queries
+ * QRTR TFTP service 4096 with version 3 to load RF drivers from
+ * /readonly/firmware/image/modem_pr/... and store scratch state under
+ * /readwrite/. Serving (4096, 3, 0) from sdx55_sahara guarantees the service
+ * is ready before Sahara finishes uploading qdsp6sw.mbn.
+ */
+
+#define SDX55_TFTP_QRTR_SERVICE		4096U
+#define SDX55_TFTP_QRTR_INSTANCE	3U /* version=3, instance=0 */
+#define SDX55_TFTP_RO_PREFIX		"/readonly/firmware/image/"
+#define SDX55_TFTP_RW_PREFIX		"/readwrite/"
+#define SDX55_TFTP_RO_ROOT		"/vendor/firmware-modem/image"
+#define SDX55_TFTP_RO_FALLBACK		"/vendor/firmware"
+#define SDX55_TFTP_RW_ROOT		"/data/vendor/sdx55_tftp"
+
+#define TFTP_OP_RRQ			1U
+#define TFTP_OP_WRQ			2U
+#define TFTP_OP_DATA			3U
+#define TFTP_OP_ACK			4U
+#define TFTP_OP_ERROR			5U
+#define TFTP_OP_OACK			6U
+
+#define TFTP_ERR_UNDEF			0U
+#define TFTP_ERR_NOT_FOUND		1U
+#define TFTP_ERR_ACCESS			2U
+#define TFTP_ERR_ILLEGAL_OP		4U
+#define TFTP_ERR_BAD_OPT		8U
+
+#define TFTP_DEFAULT_BLKSIZE		512U
+#define TFTP_MAX_BLKSIZE		32768U
+#define TFTP_DEFAULT_TIMEOUT_MS		5000U
+
+#define QMI_UIM_QRTR_SERVICE		11U
+#define QMI_UIM_GET_CARD_STATUS		0x002FU
+#define QMI_UIM_POWER_DOWN		0x0030U
+#define QMI_UIM_POWER_UP		0x0031U
+
+struct tftp_request {
+	struct sockaddr_qrtr peer;
+	uint16_t op;
+	char filename[PATH_MAX];
+	bool has_blksize;
+	uint32_t blksize;
+	bool has_tsize;
+	uint64_t tsize;
+	bool has_timeoutms;
+	uint32_t timeoutms;
+	bool has_rsize;
+	uint64_t rsize;
+	bool has_seek;
+	uint64_t seek;
+	bool has_wsize;
+};
+
+static int qrtr_open_bound(struct sockaddr_qrtr *out_addr)
+{
+	struct sockaddr_qrtr addr;
+	socklen_t sl = sizeof(addr);
+	int fd;
+
+	fd = socket(AF_QIPCRTR, SOCK_DGRAM | SOCK_CLOEXEC, 0);
+	if (fd < 0)
+		return -1;
+
+	memset(&addr, 0, sizeof(addr));
+	addr.sq_family = AF_QIPCRTR;
+	if (bind(fd, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
+		close(fd);
+		return -1;
+	}
+
+	if (getsockname(fd, (struct sockaddr *)&addr, &sl) < 0) {
+		close(fd);
+		return -1;
+	}
+
+	if (out_addr)
+		*out_addr = addr;
+
+	return fd;
+}
+
+static bool tftp_path_is_safe(const char *rel)
+{
+	const char *p = rel;
+
+	if (!rel || rel[0] == '\0' || rel[0] == '/')
+		return false;
+
+	while (*p) {
+		if (p[0] == '.' && p[1] == '.' &&
+		    (p[2] == '/' || p[2] == '\0'))
+			return false;
+		p = strchr(p, '/');
+		if (!p)
+			break;
+		p++;
+	}
+
+	return true;
+}
+
+static void mkdir_p(const char *dir_path)
+{
+	char tmp[PATH_MAX];
+	char *p;
+
+	if (snprintf(tmp, sizeof(tmp), "%s", dir_path) >= (int)sizeof(tmp))
+		return;
+
+	for (p = tmp + 1; *p; p++) {
+		if (*p == '/') {
+			*p = '\0';
+			mkdir(tmp, 0770);
+			*p = '/';
+		}
+	}
+	mkdir(tmp, 0770);
+}
+
+static void mkdir_parent(const char *file_path)
+{
+	char tmp[PATH_MAX];
+	char *slash;
+
+	if (snprintf(tmp, sizeof(tmp), "%s", file_path) >= (int)sizeof(tmp))
+		return;
+
+	slash = strrchr(tmp, '/');
+	if (slash && slash != tmp) {
+		*slash = '\0';
+		mkdir_p(tmp);
+	}
+}
+
+static int tftp_open_path(const char *filename, bool is_write,
+			  char *resolved, size_t resolved_sz)
+{
+	size_t ro_len = strlen(SDX55_TFTP_RO_PREFIX);
+	size_t rw_len = strlen(SDX55_TFTP_RW_PREFIX);
+
+	if (strncmp(filename, SDX55_TFTP_RO_PREFIX, ro_len) == 0) {
+		const char *rel = filename + ro_len;
+		int fd;
+
+		if (is_write || !tftp_path_is_safe(rel)) {
+			errno = EACCES;
+			return -1;
+		}
+
+		if (snprintf(resolved, resolved_sz, "%s/%s",
+			     SDX55_TFTP_RO_ROOT, rel) < (int)resolved_sz) {
+			fd = open(resolved, O_RDONLY | O_CLOEXEC);
+			if (fd >= 0)
+				return fd;
+		}
+
+		if (snprintf(resolved, resolved_sz, "%s/%s",
+			     SDX55_TFTP_RO_FALLBACK, rel) < (int)resolved_sz) {
+			fd = open(resolved, O_RDONLY | O_CLOEXEC);
+			if (fd >= 0)
+				return fd;
+		}
+
+		errno = ENOENT;
+		return -1;
+	}
+
+	if (strncmp(filename, SDX55_TFTP_RW_PREFIX, rw_len) == 0) {
+		const char *rel = filename + rw_len;
+
+		if (!tftp_path_is_safe(rel)) {
+			errno = EACCES;
+			return -1;
+		}
+
+		if (snprintf(resolved, resolved_sz, "%s/%s",
+			     SDX55_TFTP_RW_ROOT, rel) >= (int)resolved_sz) {
+			errno = ENAMETOOLONG;
+			return -1;
+		}
+
+		if (is_write) {
+			mkdir_parent(resolved);
+			return open(resolved,
+				    O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC,
+				    0660);
+		}
+		return open(resolved, O_RDONLY | O_CLOEXEC);
+	}
+
+	errno = EACCES;
+	return -1;
+}
+
+static void tftp_send_error(int fd, const struct sockaddr_qrtr *peer,
+			    uint16_t code, const char *msg)
+{
+	uint8_t pkt[256];
+	size_t mlen = strlen(msg);
+
+	if (mlen > sizeof(pkt) - 5)
+		mlen = sizeof(pkt) - 5;
+
+	pkt[0] = 0;
+	pkt[1] = TFTP_OP_ERROR;
+	pkt[2] = (uint8_t)(code >> 8);
+	pkt[3] = (uint8_t)(code & 0xff);
+	memcpy(pkt + 4, msg, mlen);
+	pkt[4 + mlen] = '\0';
+
+	sendto(fd, pkt, 5 + mlen, 0,
+	       (const struct sockaddr *)peer, sizeof(*peer));
+}
+
+static void tftp_send_ack(int fd, const struct sockaddr_qrtr *peer,
+			  uint16_t block)
+{
+	uint8_t pkt[4] = {
+		0, TFTP_OP_ACK,
+		(uint8_t)(block >> 8),
+		(uint8_t)(block & 0xff),
+	};
+
+	sendto(fd, pkt, sizeof(pkt), 0,
+	       (const struct sockaddr *)peer, sizeof(*peer));
+}
+
+static size_t tftp_append_opt(uint8_t *buf, size_t off, size_t max_sz,
+			      const char *key, const char *val)
+{
+	size_t klen = strlen(key) + 1;
+	size_t vlen = strlen(val) + 1;
+
+	if (off + klen + vlen > max_sz)
+		return off;
+
+	memcpy(buf + off, key, klen);
+	off += klen;
+	memcpy(buf + off, val, vlen);
+	off += vlen;
+	return off;
+}
+
+static int tftp_recv_from_peer(int fd, const struct sockaddr_qrtr *peer,
+			       uint8_t *buf, size_t buf_sz)
+{
+	for (;;) {
+		struct sockaddr_qrtr src;
+		socklen_t sl = sizeof(src);
+		ssize_t n = recvfrom(fd, buf, buf_sz, 0,
+				     (struct sockaddr *)&src, &sl);
+
+		if (n < 0) {
+			if (errno == EINTR)
+				continue;
+			return -1;
+		}
+
+		if (src.sq_port == QRTR_PORT_CTRL) {
+			if ((size_t)n >= sizeof(struct qrtr_ctrl_pkt)) {
+				const struct qrtr_ctrl_pkt *ctrl =
+					(const struct qrtr_ctrl_pkt *)buf;
+				uint32_t cmd = le32toh(ctrl->cmd);
+
+				if (cmd == QRTR_TYPE_DEL_CLIENT &&
+				    le32toh(ctrl->client.node) == peer->sq_node &&
+				    le32toh(ctrl->client.port) == peer->sq_port)
+					return 0;
+				if (cmd == QRTR_TYPE_BYE &&
+				    le32toh(ctrl->client.node) == peer->sq_node)
+					return 0;
+			}
+			continue;
+		}
+
+		if (src.sq_node != peer->sq_node || src.sq_port != peer->sq_port)
+			continue;
+
+		return (int)n;
+	}
+}
+
+static bool tftp_wait_ack(int fd, const struct sockaddr_qrtr *peer,
+			  uint16_t expected_block, const uint8_t *retry_pkt,
+			  size_t retry_len)
+{
+	uint8_t rx[512];
+	int tries;
+
+	for (tries = 0; tries < 4; tries++) {
+		int n = tftp_recv_from_peer(fd, peer, rx, sizeof(rx));
+
+		if (n == 0)
+			return false;
+		if (n < 0) {
+			if ((errno == EAGAIN || errno == EWOULDBLOCK) &&
+			    retry_pkt && tries < 3) {
+				sendto(fd, retry_pkt, retry_len, 0,
+				       (const struct sockaddr *)peer,
+				       sizeof(*peer));
+				continue;
+			}
+			return false;
+		}
+		if (n < 4)
+			continue;
+
+		uint16_t op = ((uint16_t)rx[0] << 8) | rx[1];
+		uint16_t blk = ((uint16_t)rx[2] << 8) | rx[3];
+
+		if (op == TFTP_OP_ERROR)
+			return false;
+		if (op == TFTP_OP_ACK && blk == expected_block)
+			return true;
+	}
+
+	return false;
+}
+
+static size_t tftp_build_oack(const struct tftp_request *req,
+			      uint64_t file_size, uint64_t rsize_val,
+			      uint8_t *out, size_t out_sz)
+{
+	size_t off = 2;
+	char num[32];
+
+	out[0] = 0;
+	out[1] = TFTP_OP_OACK;
+
+	if (req->has_blksize) {
+		snprintf(num, sizeof(num), "%u", req->blksize);
+		off = tftp_append_opt(out, off, out_sz, "blksize", num);
+	}
+	if (req->has_tsize) {
+		snprintf(num, sizeof(num), "%llu",
+			 (unsigned long long)(req->op == TFTP_OP_RRQ ?
+					      file_size : req->tsize));
+		off = tftp_append_opt(out, off, out_sz, "tsize", num);
+	}
+	if (req->has_timeoutms) {
+		snprintf(num, sizeof(num), "%u", req->timeoutms);
+		off = tftp_append_opt(out, off, out_sz, "timeoutms", num);
+	}
+	if (req->has_rsize && req->op == TFTP_OP_RRQ) {
+		snprintf(num, sizeof(num), "%llu",
+			 (unsigned long long)rsize_val);
+		off = tftp_append_opt(out, off, out_sz, "rsize", num);
+	}
+	if (req->has_seek && req->op == TFTP_OP_RRQ) {
+		snprintf(num, sizeof(num), "%llu",
+			 (unsigned long long)req->seek);
+		off = tftp_append_opt(out, off, out_sz, "seek", num);
+	}
+	if (req->has_wsize) {
+		off = tftp_append_opt(out, off, out_sz, "wsize", "1");
+	}
+
+	return off;
+}
+
+static void *tftp_xfer_worker(void *arg)
+{
+	struct tftp_request *req = arg;
+	char resolved[PATH_MAX];
+	int xfer_fd = -1;
+	int file_fd = -1;
+	uint8_t *pkt_buf = NULL;
+	struct timeval tv;
+
+	xfer_fd = qrtr_open_bound(NULL);
+	if (xfer_fd < 0)
+		goto out;
+
+	tv.tv_sec = (time_t)(req->timeoutms / 1000U);
+	tv.tv_usec = (suseconds_t)((req->timeoutms % 1000U) * 1000U);
+	if (tv.tv_sec == 0 && tv.tv_usec < 500000)
+		tv.tv_usec = 500000;
+	setsockopt(xfer_fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+
+	file_fd = tftp_open_path(req->filename, req->op == TFTP_OP_WRQ,
+				 resolved, sizeof(resolved));
+	if (file_fd < 0) {
+		uint16_t err_code = (errno == EACCES) ?
+			TFTP_ERR_ACCESS : TFTP_ERR_NOT_FOUND;
+		tftp_send_error(xfer_fd, &req->peer, err_code,
+				strerror(errno));
+		goto out;
+	}
+
+	pkt_buf = malloc(req->blksize + 4U);
+	if (!pkt_buf) {
+		tftp_send_error(xfer_fd, &req->peer, TFTP_ERR_UNDEF,
+				"out of memory");
+		goto out;
+	}
+
+	if (req->op == TFTP_OP_RRQ) {
+		struct stat st;
+		uint64_t file_size, remaining, pos;
+		uint16_t block = 1;
+		bool any_opt = req->has_blksize || req->has_tsize ||
+			req->has_timeoutms || req->has_rsize ||
+			req->has_seek || req->has_wsize;
+
+		if (fstat(file_fd, &st) < 0 || st.st_size < 0) {
+			tftp_send_error(xfer_fd, &req->peer, TFTP_ERR_UNDEF,
+					"stat failed");
+			goto out;
+		}
+		file_size = (uint64_t)st.st_size;
+
+		if (req->seek > file_size) {
+			tftp_send_error(xfer_fd, &req->peer, TFTP_ERR_BAD_OPT,
+					"seek beyond EOF");
+			goto out;
+		}
+
+		remaining = file_size - req->seek;
+		if (req->has_rsize && req->rsize < remaining)
+			remaining = req->rsize;
+
+		ALOGI("TFTP RRQ %s -> %s (size=%llu seek=%llu rsize=%llu blk=%u)",
+		      req->filename, resolved, (unsigned long long)file_size,
+		      (unsigned long long)req->seek,
+		      (unsigned long long)(req->has_rsize ? remaining : 0ULL),
+		      req->blksize);
+
+		if (any_opt) {
+			uint8_t oack[512];
+			size_t olen = tftp_build_oack(req, file_size, remaining,
+						      oack, sizeof(oack));
+
+			if (sendto(xfer_fd, oack, olen, 0,
+				   (const struct sockaddr *)&req->peer,
+				   sizeof(req->peer)) < 0)
+				goto out;
+
+			if (!tftp_wait_ack(xfer_fd, &req->peer, 0, oack, olen))
+				goto out;
+		}
+
+		pos = req->seek;
+		for (;;) {
+			size_t want = remaining > req->blksize ?
+				req->blksize : (size_t)remaining;
+			ssize_t rd = 0;
+
+			if (want > 0) {
+				rd = pread(file_fd, pkt_buf + 4, want,
+					   (off_t)pos);
+				if (rd < 0) {
+					tftp_send_error(xfer_fd, &req->peer,
+							TFTP_ERR_UNDEF,
+							"read failed");
+					break;
+				}
+			}
+
+			pkt_buf[0] = 0;
+			pkt_buf[1] = TFTP_OP_DATA;
+			pkt_buf[2] = (uint8_t)(block >> 8);
+			pkt_buf[3] = (uint8_t)(block & 0xff);
+
+			if (sendto(xfer_fd, pkt_buf, (size_t)rd + 4U, 0,
+				   (const struct sockaddr *)&req->peer,
+				   sizeof(req->peer)) < 0)
+				break;
+
+			if (!tftp_wait_ack(xfer_fd, &req->peer, block,
+					   pkt_buf, (size_t)rd + 4U))
+				break;
+
+			pos += (uint64_t)rd;
+			remaining -= (uint64_t)rd;
+			block++;
+
+			if ((size_t)rd < req->blksize)
+				break;
+		}
+	} else {
+		uint16_t expected = 1;
+		bool any_opt = req->has_blksize || req->has_tsize ||
+			req->has_timeoutms || req->has_wsize;
+
+		ALOGI("TFTP WRQ %s -> %s (blk=%u)", req->filename, resolved,
+		      req->blksize);
+
+		if (any_opt) {
+			uint8_t oack[512];
+			size_t olen = tftp_build_oack(req, 0, 0,
+						      oack, sizeof(oack));
+
+			if (sendto(xfer_fd, oack, olen, 0,
+				   (const struct sockaddr *)&req->peer,
+				   sizeof(req->peer)) < 0)
+				goto out;
+		} else {
+			tftp_send_ack(xfer_fd, &req->peer, 0);
+		}
+
+		for (;;) {
+			int n = tftp_recv_from_peer(xfer_fd, &req->peer,
+						    pkt_buf,
+						    req->blksize + 4U);
+			if (n < 4)
+				break;
+
+			uint16_t op = ((uint16_t)pkt_buf[0] << 8) | pkt_buf[1];
+			uint16_t blk = ((uint16_t)pkt_buf[2] << 8) | pkt_buf[3];
+			size_t dlen = (size_t)n - 4U;
+
+			if (op != TFTP_OP_DATA)
+				break;
+
+			if (blk != expected) {
+				if (blk == (uint16_t)(expected - 1U))
+					tftp_send_ack(xfer_fd, &req->peer, blk);
+				continue;
+			}
+
+			if (dlen > 0 && write_exact(file_fd, pkt_buf + 4, dlen) < 0) {
+				tftp_send_error(xfer_fd, &req->peer,
+						TFTP_ERR_UNDEF, "write failed");
+				break;
+			}
+
+			tftp_send_ack(xfer_fd, &req->peer, blk);
+			expected++;
+
+			if (dlen < req->blksize) {
+				fsync(file_fd);
+				break;
+			}
+		}
+	}
+
+out:
+	free(pkt_buf);
+	if (file_fd >= 0)
+		close(file_fd);
+	if (xfer_fd >= 0)
+		close(xfer_fd);
+	free(req);
+	return NULL;
+}
+
+static bool tftp_parse_request(const uint8_t *buf, size_t len,
+			       const struct sockaddr_qrtr *peer,
+			       struct tftp_request *req)
+{
+	size_t pos = 2;
+	size_t slen;
+	const char *mode;
+
+	memset(req, 0, sizeof(*req));
+	req->peer = *peer;
+	req->op = ((uint16_t)buf[0] << 8) | buf[1];
+	req->blksize = TFTP_DEFAULT_BLKSIZE;
+	req->timeoutms = TFTP_DEFAULT_TIMEOUT_MS;
+
+	if (pos >= len)
+		return false;
+	slen = strnlen((const char *)buf + pos, len - pos);
+	if (pos + slen >= len || slen == 0 || slen >= sizeof(req->filename))
+		return false;
+	memcpy(req->filename, buf + pos, slen + 1);
+	pos += slen + 1;
+
+	if (pos >= len)
+		return false;
+	slen = strnlen((const char *)buf + pos, len - pos);
+	if (pos + slen >= len)
+		return false;
+	mode = (const char *)buf + pos;
+	if (strcasecmp(mode, "octet") != 0)
+		return false;
+	pos += slen + 1;
+
+	while (pos < len) {
+		const char *opt, *val;
+		size_t olen, vlen;
+
+		olen = strnlen((const char *)buf + pos, len - pos);
+		if (pos + olen >= len || olen == 0)
+			return false;
+		opt = (const char *)buf + pos;
+		pos += olen + 1;
+
+		if (pos >= len)
+			return false;
+		vlen = strnlen((const char *)buf + pos, len - pos);
+		if (pos + vlen >= len)
+			return false;
+		val = (const char *)buf + pos;
+		pos += vlen + 1;
+
+		if (strcasecmp(opt, "blksize") == 0) {
+			unsigned long v = strtoul(val, NULL, 10);
+			if (v < 8UL)
+				v = 8UL;
+			if (v > TFTP_MAX_BLKSIZE)
+				v = TFTP_MAX_BLKSIZE;
+			req->has_blksize = true;
+			req->blksize = (uint32_t)v;
+		} else if (strcasecmp(opt, "tsize") == 0) {
+			req->has_tsize = true;
+			req->tsize = strtoull(val, NULL, 10);
+		} else if (strcasecmp(opt, "timeoutms") == 0) {
+			unsigned long v = strtoul(val, NULL, 10);
+			if (v < 10UL)
+				v = 10UL;
+			if (v > 10000UL)
+				v = 10000UL;
+			req->has_timeoutms = true;
+			req->timeoutms = (uint32_t)v;
+		} else if (strcasecmp(opt, "rsize") == 0) {
+			unsigned long long v = strtoull(val, NULL, 10);
+			if (v > 0ULL) {
+				req->has_rsize = true;
+				req->rsize = (uint64_t)v;
+			}
+		} else if (strcasecmp(opt, "seek") == 0) {
+			req->has_seek = true;
+			req->seek = strtoull(val, NULL, 10);
+		} else if (strcasecmp(opt, "wsize") == 0) {
+			req->has_wsize = true;
+		}
+	}
+
+	return true;
+}
+
+static void *sdx55_tftp_thread(void *arg)
+{
+	struct sockaddr_qrtr me, ctrl_dst;
+	struct qrtr_ctrl_pkt pub;
+	uint8_t buf[2048];
+	int fd;
+
+	(void)arg;
+
+	fd = qrtr_open_bound(&me);
+	if (fd < 0) {
+		ALOGE("TFTP: failed to open QRTR socket: %s", strerror(errno));
+		return NULL;
+	}
+
+	memset(&pub, 0, sizeof(pub));
+	pub.cmd = htole32(QRTR_TYPE_NEW_SERVER);
+	pub.server.service = htole32(SDX55_TFTP_QRTR_SERVICE);
+	pub.server.instance = htole32(SDX55_TFTP_QRTR_INSTANCE);
+	pub.server.node = htole32(me.sq_node);
+	pub.server.port = htole32(me.sq_port);
+
+	memset(&ctrl_dst, 0, sizeof(ctrl_dst));
+	ctrl_dst.sq_family = AF_QIPCRTR;
+	ctrl_dst.sq_node = me.sq_node;
+	ctrl_dst.sq_port = QRTR_PORT_CTRL;
+
+	if (sendto(fd, &pub, sizeof(pub), 0,
+		   (struct sockaddr *)&ctrl_dst, sizeof(ctrl_dst)) < 0) {
+		ALOGE("TFTP: failed to publish service %u:%u: %s",
+		      SDX55_TFTP_QRTR_SERVICE, SDX55_TFTP_QRTR_INSTANCE,
+		      strerror(errno));
+		close(fd);
+		return NULL;
+	}
+
+	ALOGI("TFTP: published QRTR service %u instance %u on %u:%u",
+	      SDX55_TFTP_QRTR_SERVICE, SDX55_TFTP_QRTR_INSTANCE,
+	      me.sq_node, me.sq_port);
+
+	for (;;) {
+		struct sockaddr_qrtr peer;
+		socklen_t peer_len = sizeof(peer);
+		ssize_t n = recvfrom(fd, buf, sizeof(buf), 0,
+				     (struct sockaddr *)&peer, &peer_len);
+
+		if (n < 0) {
+			if (errno == EINTR)
+				continue;
+			ALOGE("TFTP: recvfrom failed: %s", strerror(errno));
+			usleep(100000);
+			continue;
+		}
+
+		if (peer.sq_port == QRTR_PORT_CTRL || n < 4)
+			continue;
+
+		uint16_t op = ((uint16_t)buf[0] << 8) | buf[1];
+		if (op != TFTP_OP_RRQ && op != TFTP_OP_WRQ) {
+			tftp_send_error(fd, &peer, TFTP_ERR_ILLEGAL_OP,
+					"expected RRQ or WRQ");
+			continue;
+		}
+
+		struct tftp_request *req = malloc(sizeof(*req));
+		if (!req)
+			continue;
+
+		if (!tftp_parse_request(buf, (size_t)n, &peer, req)) {
+			free(req);
+			tftp_send_error(fd, &peer, TFTP_ERR_BAD_OPT,
+					"malformed request");
+			continue;
+		}
+
+		pthread_t tid;
+		pthread_attr_t attr;
+		pthread_attr_init(&attr);
+		pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+		if (pthread_create(&tid, &attr, tftp_xfer_worker, req) != 0)
+			free(req);
+		pthread_attr_destroy(&attr);
+	}
+
+	return NULL;
+}
+
+static int qmi_uim_txn(int fd, uint32_t node, uint32_t port, uint16_t msgid,
+		       const uint8_t *tlvs, uint16_t tlv_len,
+		       uint8_t *resp, size_t resp_sz)
+{
+	static uint16_t next_txn = 1;
+	uint8_t req[64];
+	uint16_t my_txn = next_txn++;
+	struct sockaddr_qrtr dst;
+	int tries;
+
+	if (7U + tlv_len > sizeof(req))
+		return -1;
+	if (next_txn == 0)
+		next_txn = 1;
+
+	req[0] = 0x00;
+	req[1] = (uint8_t)(my_txn & 0xff);
+	req[2] = (uint8_t)(my_txn >> 8);
+	req[3] = (uint8_t)(msgid & 0xff);
+	req[4] = (uint8_t)(msgid >> 8);
+	req[5] = (uint8_t)(tlv_len & 0xff);
+	req[6] = (uint8_t)(tlv_len >> 8);
+	if (tlv_len > 0)
+		memcpy(req + 7, tlvs, tlv_len);
+
+	memset(&dst, 0, sizeof(dst));
+	dst.sq_family = AF_QIPCRTR;
+	dst.sq_node = node;
+	dst.sq_port = port;
+
+	if (sendto(fd, req, 7U + tlv_len, 0,
+		   (struct sockaddr *)&dst, sizeof(dst)) < 0)
+		return -1;
+
+	for (tries = 0; tries < 8; tries++) {
+		ssize_t n = recvfrom(fd, resp, resp_sz, 0, NULL, NULL);
+		if (n < 0)
+			return -1;
+		if (n >= 7 && resp[0] == 0x02 &&
+		    (uint16_t)(resp[1] | ((uint16_t)resp[2] << 8)) == my_txn)
+			return (int)n;
+	}
+
+	return -1;
+}
+
+static bool qmi_uim_any_slot_present(const uint8_t *resp, int resp_len)
+{
+	int off = 7;
+	uint16_t msg_len;
+
+	if (resp_len < 7)
+		return false;
+
+	msg_len = (uint16_t)(resp[5] | ((uint16_t)resp[6] << 8));
+	while (off + 3 <= resp_len && off < 7 + msg_len) {
+		uint8_t type = resp[off];
+		uint16_t len = (uint16_t)(resp[off + 1] |
+					  ((uint16_t)resp[off + 2] << 8));
+		off += 3;
+		if (off + len > resp_len)
+			break;
+
+		/* TLV 0x10: Card Status */
+		if (type == 0x10 && len >= 9) {
+			uint8_t num_slots = resp[off + 8];
+			int pos = off + 9;
+			uint8_t s;
+
+			for (s = 0; s < num_slots && pos + 6 <= off + len; s++) {
+				uint8_t card_state = resp[pos];
+				uint8_t num_apps = resp[pos + 5];
+
+				if (card_state == 1) /* PRESENT */
+					return true;
+
+				pos += 6;
+				while (num_apps > 0 && pos + 7 <= off + len) {
+					uint8_t aid_len = resp[pos + 6];
+					if (pos + 14 + aid_len > off + len)
+						break;
+					pos += 14 + aid_len;
+					num_apps--;
+				}
+			}
+		}
+		off += len;
+	}
+
+	return false;
+}
+
+static void sdx55_uim_powerup_slots(uint32_t node, uint32_t port)
+{
+	uint8_t resp[1024];
+	struct timeval tv = { .tv_sec = 3, .tv_usec = 0 };
+	int fd;
+	uint8_t slot;
+
+	/* Allow UIM task on MPSS to finish initial tray check */
+	usleep(200000);
+
+	fd = qrtr_open_bound(NULL);
+	if (fd < 0)
+		return;
+	setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+
+	int n = qmi_uim_txn(fd, node, port, QMI_UIM_GET_CARD_STATUS,
+			    NULL, 0, resp, sizeof(resp));
+	if (n > 0 && qmi_uim_any_slot_present(resp, n)) {
+		ALOGI("UIM: SIM already present on %u:%u, skipping hot-swap bypass",
+		      node, port);
+		close(fd);
+		return;
+	}
+
+	ALOGI("UIM: powering up SIM slots on %u:%u with ignore_hot_swap_switch",
+	      node, port);
+
+	for (slot = 1; slot <= 2; slot++) {
+		uint8_t pd[4] = { 0x01, 0x01, 0x00, slot };
+		qmi_uim_txn(fd, node, port, QMI_UIM_POWER_DOWN,
+			    pd, sizeof(pd), resp, sizeof(resp));
+	}
+
+	usleep(300000);
+
+	for (slot = 1; slot <= 2; slot++) {
+		/* TLV 0x01: slot, TLV 0x10: ignore_hot_swap_switch = 1 */
+		uint8_t pu[8] = {
+			0x01, 0x01, 0x00, slot,
+			0x10, 0x01, 0x00, 0x01,
+		};
+		qmi_uim_txn(fd, node, port, QMI_UIM_POWER_UP,
+			    pu, sizeof(pu), resp, sizeof(resp));
+	}
+
+	close(fd);
+}
+
+static void *sdx55_uim_thread(void *arg)
+{
+	struct sockaddr_qrtr me, ctrl_dst;
+	struct qrtr_ctrl_pkt lookup;
+	int fd;
+
+	(void)arg;
+
+	fd = qrtr_open_bound(&me);
+	if (fd < 0) {
+		ALOGE("UIM: failed to open QRTR socket: %s", strerror(errno));
+		return NULL;
+	}
+
+	memset(&lookup, 0, sizeof(lookup));
+	lookup.cmd = htole32(QRTR_TYPE_NEW_LOOKUP);
+	lookup.server.service = htole32(QMI_UIM_QRTR_SERVICE);
+
+	memset(&ctrl_dst, 0, sizeof(ctrl_dst));
+	ctrl_dst.sq_family = AF_QIPCRTR;
+	ctrl_dst.sq_node = me.sq_node;
+	ctrl_dst.sq_port = QRTR_PORT_CTRL;
+
+	if (sendto(fd, &lookup, sizeof(lookup), 0,
+		   (struct sockaddr *)&ctrl_dst, sizeof(ctrl_dst)) < 0) {
+		ALOGE("UIM: failed to register QRTR lookup: %s",
+		      strerror(errno));
+		close(fd);
+		return NULL;
+	}
+
+	for (;;) {
+		struct qrtr_ctrl_pkt rx;
+		ssize_t n = recv(fd, &rx, sizeof(rx), 0);
+
+		if (n < 0) {
+			if (errno == EINTR)
+				continue;
+			usleep(200000);
+			continue;
+		}
+		if ((size_t)n < sizeof(rx))
+			continue;
+
+		if (le32toh(rx.cmd) == QRTR_TYPE_NEW_SERVER &&
+		    le32toh(rx.server.service) == QMI_UIM_QRTR_SERVICE &&
+		    le32toh(rx.server.node) != 0) {
+			sdx55_uim_powerup_slots(le32toh(rx.server.node),
+						le32toh(rx.server.port));
+		}
+	}
+
+	return NULL;
+}
+
+static void start_detached_thread(void *(*fn)(void *))
+{
+	pthread_t tid;
+	pthread_attr_t attr;
+
+	pthread_attr_init(&attr);
+	pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+	if (pthread_create(&tid, &attr, fn, NULL) != 0)
+		ALOGE("Failed to start helper thread");
+	pthread_attr_destroy(&attr);
+}
+
 int main(void)
 {
 	int inot_fd = inotify_init1(IN_CLOEXEC);
 	char buf[4096];
+
+	start_detached_thread(sdx55_tftp_thread);
+	start_detached_thread(sdx55_uim_thread);
 
 	if (inot_fd >= 0)
 		inotify_add_watch(inot_fd, "/dev", IN_CREATE | IN_ATTRIB);
