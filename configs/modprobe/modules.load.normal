@@ -39,3 +39,9 @@ imx616
 s5k3l6
 ak7375
 qcom-camss
+
+# Video
+videocc-sm8250
+venus-core
+venus-dec
+venus-enc
