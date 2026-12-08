@@ -102,6 +102,9 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     modules.load.normal
 
+# Media
+TARGET_MEDIA_C2_HAL := v4l2_codec2
+
 # Overlays
 DEVICE_PACKAGE_OVERLAYS += \
     $(DEVICE_PATH)/overlays/overlay
