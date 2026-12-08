@@ -67,3 +67,10 @@ install_symlink {
     installed_location: "firmware/modem_pr",
     symlink_target: "/vendor/firmware-modem/image/modem_pr",
 }
+
+install_symlink {
+    name: "r8q_firmware_venus_symlink",
+    soc_specific: true,
+    installed_location: "firmware/qcom/sm8250/Samsung/r8q",
+    symlink_target: "/vendor/firmware_mnt/image",
+}

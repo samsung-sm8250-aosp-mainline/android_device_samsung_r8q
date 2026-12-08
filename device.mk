@@ -54,7 +54,8 @@ PRODUCT_PACKAGES += \
     r8q_firmware_qca6390_bt \
     r8q_firmware_sdx55m_symlink \
     r8q_firmware_sdx55_symlink \
-    r8q_firmware_modem_pr_symlink
+    r8q_firmware_modem_pr_symlink \
+    r8q_firmware_venus_symlink
 
 ifneq ($(wildcard vendor/samsung/r8q-firmware),)
 PRODUCT_COPY_FILES += \
