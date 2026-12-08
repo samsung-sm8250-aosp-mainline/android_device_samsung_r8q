@@ -20,6 +20,11 @@
     <string name="config_dozeComponent">com.android.systemui/com.android.systemui.doze.DozeService</string>
     <bool name="config_dozeAfterScreenOffByDefault">true</bool>
 
+    <!-- Display cutout -->
+    <string translatable="false" name="config_mainBuiltInDisplayCutout">M 510,60 a 20,20 0 1 0 60,0 a 20,20 0 1 0 -60,0 Z @left</string>
+    <string translatable="false" name="config_mainBuiltInDisplayCutoutRectApproximation">M 478,0 h 120 v 120 h -120 Z @left</string>
+    <bool name="config_fillMainBuiltInDisplayCutout">true</bool>
+
     <!-- Refresh rate -->
     <integer name="config_defaultPeakRefreshRate">120</integer>
     <integer name="config_defaultRefreshRate">120</integer>
