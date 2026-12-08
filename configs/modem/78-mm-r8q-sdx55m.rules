@@ -1,0 +1,17 @@
+# Qualcomm SDX55M external PCIe modem on r8q:
+# - Bind mhi_net (mhi_hwip0) to the qcom-soc QRTR modem object
+# - Ignore non-functional MHI wwan control ports so the generic plugin does not
+#   spawn a bogus second modem alongside qrtr3
+
+ACTION!="add|change|move|bind", GOTO="mm_r8q_sdx55m_end"
+
+SUBSYSTEM=="wwan", DRIVERS=="mhi-pci-generic", ENV{ID_MM_PORT_IGNORE}="1"
+SUBSYSTEM=="net",  DRIVERS=="mhi_net",         GOTO="mm_r8q_sdx55m_net"
+GOTO="mm_r8q_sdx55m_end"
+
+LABEL="mm_r8q_sdx55m_net"
+ENV{ID_MM_QCOM_SOC}="1"
+ENV{ID_MM_QMI_FACILITY_LOCK_QUERY_REDUCED}="1"
+ENV{ID_MM_PHYSDEV_UID}="qcom-soc"
+
+LABEL="mm_r8q_sdx55m_end"

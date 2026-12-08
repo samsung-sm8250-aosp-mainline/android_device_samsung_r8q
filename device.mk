@@ -52,7 +52,9 @@ PRODUCT_PACKAGES += \
     r8q_firmware_a650 \
     r8q_firmware_qca6390 \
     r8q_firmware_qca6390_bt \
-    r8q_firmware_sdx55m_symlink
+    r8q_firmware_sdx55m_symlink \
+    r8q_firmware_sdx55_symlink \
+    r8q_firmware_modem_pr_symlink
 
 ifneq ($(wildcard vendor/samsung/r8q-firmware),)
 PRODUCT_COPY_FILES += \
@@ -127,6 +129,9 @@ TARGET_RADIO_HAL := mm-radio
 
 PRODUCT_PACKAGES += \
     sdx55_sahara
+
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/configs/modem/78-mm-r8q-sdx55m.rules:$(TARGET_COPY_OUT_VENDOR)/etc/ModemManager/udev-rules.d/78-mm-r8q-sdx55m.rules
 
 ifeq ($(wildcard device/mainline/common/optional/radio-hal_mm-radio/product.mk),)
 PRODUCT_PACKAGES += \

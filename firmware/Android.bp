@@ -53,3 +53,17 @@ install_symlink {
     installed_location: "firmware/sdx55m",
     symlink_target: "/vendor/firmware-modem/image/sdx55m",
 }
+
+install_symlink {
+    name: "r8q_firmware_sdx55_symlink",
+    soc_specific: true,
+    installed_location: "firmware/sdx55",
+    symlink_target: "/vendor/firmware-modem/image/sdx55",
+}
+
+install_symlink {
+    name: "r8q_firmware_modem_pr_symlink",
+    soc_specific: true,
+    installed_location: "firmware/modem_pr",
+    symlink_target: "/vendor/firmware-modem/image/modem_pr",
+}
