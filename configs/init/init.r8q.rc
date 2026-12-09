@@ -9,17 +9,6 @@ import /vendor/etc/init/hw/init.mainline.qcom.rc
 on post-fs
     exec u:r:vendor_init:s0 -- /vendor/bin/sh -c "if [ -s /mnt/vendor/efs/bluetooth/bt_addr ]; then cat /mnt/vendor/efs/bluetooth/bt_addr > /mnt/vendor/bt_addr && chmod 0444 /mnt/vendor/bt_addr; fi"
 
-# CPU idle workaround for SM8250 core wedge
-on early-boot
-    write /sys/devices/system/cpu/cpu0/cpuidle/state1/disable 1
-    write /sys/devices/system/cpu/cpu1/cpuidle/state1/disable 1
-    write /sys/devices/system/cpu/cpu2/cpuidle/state1/disable 1
-    write /sys/devices/system/cpu/cpu3/cpuidle/state1/disable 1
-    write /sys/devices/system/cpu/cpu4/cpuidle/state1/disable 1
-    write /sys/devices/system/cpu/cpu5/cpuidle/state1/disable 1
-    write /sys/devices/system/cpu/cpu6/cpuidle/state1/disable 1
-    write /sys/devices/system/cpu/cpu7/cpuidle/state1/disable 1
-
 # Kernel module loading
 on post-fs
     exec u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe -s -d /vendor/lib/modules --all=/vendor/etc/modules.load.normal
