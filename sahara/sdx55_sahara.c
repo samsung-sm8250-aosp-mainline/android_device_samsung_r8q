@@ -25,10 +25,17 @@
 
 #ifdef __ANDROID__
 #include <log/log.h>
+#include <sys/system_properties.h>
 #else
 #define ALOGI(...) do { printf("I " LOG_TAG ": " __VA_ARGS__); putchar('\n'); } while (0)
 #define ALOGW(...) do { printf("W " LOG_TAG ": " __VA_ARGS__); putchar('\n'); } while (0)
 #define ALOGE(...) do { fprintf(stderr, "E " LOG_TAG ": " __VA_ARGS__); putc('\n', stderr); } while (0)
+static inline int __system_property_set(const char *k, const char *v)
+{
+	(void)k;
+	(void)v;
+	return 0;
+}
 #endif
 
 #define SAHARA_HELLO_CMD		0x01U
@@ -776,6 +783,12 @@ static void scan_dev_dir(void)
 #define TFTP_DEFAULT_BLKSIZE		512U
 #define TFTP_MAX_BLKSIZE		32768U
 #define TFTP_DEFAULT_TIMEOUT_MS		5000U
+
+#define QMI_DMS_QRTR_SERVICE		2U
+#define QMI_DMS_GET_DEVICE_SERIAL_NUM	0x0025U
+#define QMI_DMS_BIND_SUBSCRIPTION	0x0054U
+#define QMI_DMS_SUB_PRIMARY		1U
+#define QMI_DMS_SUB_SECONDARY		2U
 
 #define QMI_UIM_QRTR_SERVICE		11U
 #define QMI_UIM_GET_CARD_STATUS		0x002FU
@@ -1644,6 +1657,113 @@ static void sdx55_uim_powerup_slots(uint32_t node, uint32_t port)
 	close(fd);
 }
 
+static bool qmi_dms_parse_imei(const uint8_t *resp, int resp_len,
+			       char *imei_out, size_t imei_sz,
+			       char *sv_out, size_t sv_sz)
+{
+	int off = 7;
+	uint16_t msg_len;
+	bool got_imei = false;
+
+	if (resp_len < 7)
+		return false;
+
+	msg_len = (uint16_t)(resp[5] | ((uint16_t)resp[6] << 8));
+	while (off + 3 <= resp_len && off < 7 + msg_len) {
+		uint8_t type = resp[off];
+		uint16_t len = (uint16_t)(resp[off + 1] |
+					  ((uint16_t)resp[off + 2] << 8));
+		off += 3;
+		if (off + len > resp_len)
+			break;
+
+		/* TLV 0x02: Result Code */
+		if (type == 0x02 && len >= 4) {
+			uint16_t res = (uint16_t)(resp[off] |
+						  ((uint16_t)resp[off + 1] << 8));
+			if (res != 0)
+				return false;
+		} else if (type == 0x11 && len > 0 && len < imei_sz) {
+			/* TLV 0x11: IMEI string */
+			memcpy(imei_out, resp + off, len);
+			imei_out[len] = '\0';
+			got_imei = true;
+		} else if (type == 0x13 && sv_out && sv_sz >= 3 && len > 0) {
+			/* TLV 0x13: IMEI SV */
+			if (len == 1) {
+				sv_out[0] = '0';
+				sv_out[1] = (char)resp[off];
+				sv_out[2] = '\0';
+			} else {
+				size_t copy = len < sv_sz - 1 ? len : sv_sz - 1;
+				memcpy(sv_out, resp + off, copy);
+				sv_out[copy] = '\0';
+			}
+		}
+
+		off += len;
+	}
+
+	return got_imei;
+}
+
+static bool qmi_dms_bind_sub(int fd, uint32_t node, uint32_t port, uint32_t sub)
+{
+	uint8_t req[7] = {
+		0x01, 0x04, 0x00,
+		(uint8_t)(sub & 0xff), (uint8_t)((sub >> 8) & 0xff),
+		(uint8_t)((sub >> 16) & 0xff), (uint8_t)((sub >> 24) & 0xff),
+	};
+	uint8_t resp[128];
+	int n = qmi_uim_txn(fd, node, port, QMI_DMS_BIND_SUBSCRIPTION,
+			    req, sizeof(req), resp, sizeof(resp));
+
+	if (n < 14)
+		return false;
+	return (resp[7] == 0x02 && resp[10] == 0x00 && resp[11] == 0x00);
+}
+
+static void sdx55_dms_read_imeis(uint32_t node, uint32_t port)
+{
+	uint8_t resp[512];
+	struct timeval tv = { .tv_sec = 3, .tv_usec = 0 };
+	char imei1[32] = { 0 };
+	char imei2[32] = { 0 };
+	char sv[8] = "01";
+	int fd, n;
+
+	fd = qrtr_open_bound(NULL);
+	if (fd < 0)
+		return;
+	setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+
+	if (qmi_dms_bind_sub(fd, node, port, QMI_DMS_SUB_PRIMARY)) {
+		n = qmi_uim_txn(fd, node, port, QMI_DMS_GET_DEVICE_SERIAL_NUM,
+				NULL, 0, resp, sizeof(resp));
+		if (n > 0 && qmi_dms_parse_imei(resp, n, imei1, sizeof(imei1),
+						sv, sizeof(sv))) {
+			ALOGI("DMS: IMEI1=%s SV=%s", imei1, sv);
+			__system_property_set("vendor.r8q.modem.imei1", imei1);
+			__system_property_set("vendor.r8q.modem.imeisv", sv);
+		}
+	}
+
+	if (qmi_dms_bind_sub(fd, node, port, QMI_DMS_SUB_SECONDARY)) {
+		n = qmi_uim_txn(fd, node, port, QMI_DMS_GET_DEVICE_SERIAL_NUM,
+				NULL, 0, resp, sizeof(resp));
+		if (n > 0 && qmi_dms_parse_imei(resp, n, imei2, sizeof(imei2),
+						NULL, 0) &&
+		    strcmp(imei1, imei2) != 0) {
+			ALOGI("DMS: IMEI2=%s", imei2);
+			__system_property_set("vendor.r8q.modem.imei2", imei2);
+		}
+		/* Restore primary binding for this client before closing */
+		qmi_dms_bind_sub(fd, node, port, QMI_DMS_SUB_PRIMARY);
+	}
+
+	close(fd);
+}
+
 static void *sdx55_uim_thread(void *arg)
 {
 	struct sockaddr_qrtr me, ctrl_dst;
@@ -1688,6 +1808,13 @@ static void *sdx55_uim_thread(void *arg)
 		}
 	}
 
+	/* Also watch QMI DMS (service 2) to read IMEI 1 and IMEI 2 */
+	lookup.server.service = htole32(QMI_DMS_QRTR_SERVICE);
+	if (sendto(fd, &lookup, sizeof(lookup), 0,
+		   (struct sockaddr *)&ctrl_dst, sizeof(ctrl_dst)) < 0)
+		ALOGW("DMS: failed to register QRTR lookup: %s",
+		      strerror(errno));
+
 	for (;;) {
 		struct qrtr_ctrl_pkt rx;
 		ssize_t n = recv(fd, &rx, sizeof(rx), 0);
@@ -1702,10 +1829,15 @@ static void *sdx55_uim_thread(void *arg)
 			continue;
 
 		if (le32toh(rx.cmd) == QRTR_TYPE_NEW_SERVER &&
-		    le32toh(rx.server.service) == QMI_UIM_QRTR_SERVICE &&
 		    le32toh(rx.server.node) != 0) {
-			sdx55_uim_powerup_slots(le32toh(rx.server.node),
-						le32toh(rx.server.port));
+			uint32_t svc = le32toh(rx.server.service);
+			uint32_t node = le32toh(rx.server.node);
+			uint32_t port = le32toh(rx.server.port);
+
+			if (svc == QMI_UIM_QRTR_SERVICE)
+				sdx55_uim_powerup_slots(node, port);
+			else if (svc == QMI_DMS_QRTR_SERVICE)
+				sdx55_dms_read_imeis(node, port);
 		}
 	}
 

@@ -8,3 +8,4 @@ allow sdx55_sahara mhi_uci_device:chr_file rw_file_perms;
 r_dir_file(sdx55_sahara, firmware_mnt_file)
 allow sdx55_sahara sdx55_tftp_data_file:dir create_dir_perms;
 allow sdx55_sahara sdx55_tftp_data_file:file create_file_perms;
+set_prop(sdx55_sahara, vendor_r8q_modem_prop)
