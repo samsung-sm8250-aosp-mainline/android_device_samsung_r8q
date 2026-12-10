@@ -805,17 +805,16 @@ static int qrtr_open_bound(struct sockaddr_qrtr *out_addr)
 	socklen_t sl = sizeof(addr);
 	int fd;
 
+	/*
+	 * Linux af_qrtr auto-binds the socket to (local_nid, ephemeral_port)
+	 * inside socket(). Calling bind() with sq_node=0/sq_port=0 fails with
+	 * EINVAL once qrtr-cfg has configured the local node ID.
+	 */
 	fd = socket(AF_QIPCRTR, SOCK_DGRAM | SOCK_CLOEXEC, 0);
 	if (fd < 0)
 		return -1;
 
 	memset(&addr, 0, sizeof(addr));
-	addr.sq_family = AF_QIPCRTR;
-	if (bind(fd, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
-		close(fd);
-		return -1;
-	}
-
 	if (getsockname(fd, (struct sockaddr *)&addr, &sl) < 0) {
 		close(fd);
 		return -1;
@@ -825,6 +824,28 @@ static int qrtr_open_bound(struct sockaddr_qrtr *out_addr)
 		*out_addr = addr;
 
 	return fd;
+}
+
+static int qrtr_wait_open(struct sockaddr_qrtr *out_addr)
+{
+	int tries;
+
+	for (tries = 0; tries < 150; tries++) {
+		struct sockaddr_qrtr addr;
+		int fd = qrtr_open_bound(&addr);
+
+		if (fd >= 0) {
+			if (addr.sq_node != 0 && addr.sq_node != 0xffffffffU) {
+				if (out_addr)
+					*out_addr = addr;
+				return fd;
+			}
+			close(fd);
+		}
+		usleep(200000);
+	}
+
+	return -1;
 }
 
 static bool tftp_path_is_safe(const char *rel)
@@ -1387,7 +1408,7 @@ static void *sdx55_tftp_thread(void *arg)
 
 	(void)arg;
 
-	fd = qrtr_open_bound(&me);
+	fd = qrtr_wait_open(&me);
 	if (fd < 0) {
 		ALOGE("TFTP: failed to open QRTR socket: %s", strerror(errno));
 		return NULL;
@@ -1405,13 +1426,31 @@ static void *sdx55_tftp_thread(void *arg)
 	ctrl_dst.sq_node = me.sq_node;
 	ctrl_dst.sq_port = QRTR_PORT_CTRL;
 
-	if (sendto(fd, &pub, sizeof(pub), 0,
-		   (struct sockaddr *)&ctrl_dst, sizeof(ctrl_dst)) < 0) {
-		ALOGE("TFTP: failed to publish service %u:%u: %s",
-		      SDX55_TFTP_QRTR_SERVICE, SDX55_TFTP_QRTR_INSTANCE,
-		      strerror(errno));
-		close(fd);
-		return NULL;
+	{
+		int tries;
+		bool published = false;
+
+		for (tries = 0; tries < 50; tries++) {
+			if (sendto(fd, &pub, sizeof(pub), 0,
+				   (struct sockaddr *)&ctrl_dst,
+				   sizeof(ctrl_dst)) >= 0) {
+				published = true;
+				break;
+			}
+			usleep(200000);
+		}
+		if (!published) {
+			ALOGE("TFTP: failed to publish service %u:%u: %s",
+			      SDX55_TFTP_QRTR_SERVICE, SDX55_TFTP_QRTR_INSTANCE,
+			      strerror(errno));
+			close(fd);
+			return NULL;
+		}
+	}
+
+	{
+		socklen_t sl = sizeof(me);
+		getsockname(fd, (struct sockaddr *)&me, &sl);
 	}
 
 	ALOGI("TFTP: published QRTR service %u instance %u on %u:%u",
@@ -1613,7 +1652,7 @@ static void *sdx55_uim_thread(void *arg)
 
 	(void)arg;
 
-	fd = qrtr_open_bound(&me);
+	fd = qrtr_wait_open(&me);
 	if (fd < 0) {
 		ALOGE("UIM: failed to open QRTR socket: %s", strerror(errno));
 		return NULL;
@@ -1628,12 +1667,25 @@ static void *sdx55_uim_thread(void *arg)
 	ctrl_dst.sq_node = me.sq_node;
 	ctrl_dst.sq_port = QRTR_PORT_CTRL;
 
-	if (sendto(fd, &lookup, sizeof(lookup), 0,
-		   (struct sockaddr *)&ctrl_dst, sizeof(ctrl_dst)) < 0) {
-		ALOGE("UIM: failed to register QRTR lookup: %s",
-		      strerror(errno));
-		close(fd);
-		return NULL;
+	{
+		int tries;
+		bool registered = false;
+
+		for (tries = 0; tries < 50; tries++) {
+			if (sendto(fd, &lookup, sizeof(lookup), 0,
+				   (struct sockaddr *)&ctrl_dst,
+				   sizeof(ctrl_dst)) >= 0) {
+				registered = true;
+				break;
+			}
+			usleep(200000);
+		}
+		if (!registered) {
+			ALOGE("UIM: failed to register QRTR lookup: %s",
+			      strerror(errno));
+			close(fd);
+			return NULL;
+		}
 	}
 
 	for (;;) {
