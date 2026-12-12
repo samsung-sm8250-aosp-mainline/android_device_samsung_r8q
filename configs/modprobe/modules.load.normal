@@ -31,6 +31,10 @@ hidp
 rfcomm
 bnep
 
+# Video
+videocc-sm8250
+qcom-iris
+
 # Camera
 camcc-sm8250
 i2c-qcom-cci
@@ -39,12 +43,6 @@ imx616
 s5k3l6
 ak7375
 qcom-camss
-
-# Video
-videocc-sm8250
-venus-core
-venus-dec
-venus-enc
 
 # Audio
 snd-usb-audio
