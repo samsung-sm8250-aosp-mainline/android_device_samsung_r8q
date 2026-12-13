@@ -45,4 +45,21 @@ ak7375
 qcom-camss
 
 # Audio
+qcom_pd_mapper
+snd-soc-cs35l41-i2c
+qcom_common
+qcom_glink_smem
+qcom_sysmon
+apr
+qcom_q6v5_pas
+q6core
+q6afe
+q6afe-clocks
+q6afe-dai
+q6asm
+q6asm-dai
+q6adm
+q6routing
+snd-soc-lpass-va-macro
+snd-soc-sm8250
 snd-usb-audio

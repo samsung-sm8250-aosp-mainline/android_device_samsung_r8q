@@ -1,3 +1,8 @@
+# Audio
+vendor.audio.mainline.cards=Samsung-Galaxy-S20-FE
+vendor.audio.mainline.card.Samsung-Galaxy-S20-FE.bits=16
+vendor.audio.mainline.card.Samsung-Galaxy-S20-FE.rates=48000
+
 # Camera
 vendor.camera.wait_internal_count=3
 
@@ -11,7 +16,6 @@ ro.surface_flinger.supports_background_blur=0
 debug.hwui.renderer=skiagl
 
 # Remoteproc
-vendor.remoteproc.adsp.ignore=1
 vendor.remoteproc.cdsp.ignore=1
 vendor.remoteproc.slpi.ignore=1
 vendor.remoteproc.mpss.ignore=1

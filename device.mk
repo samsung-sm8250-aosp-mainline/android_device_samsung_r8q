@@ -5,6 +5,10 @@
 
 DEVICE_PATH := device/samsung/r8q
 
+# Audio
+TARGET_AUDIO_HAL := mainline
+TARGET_AUDIO_MAINLINE_UCM_PROFILES := base
+
 # SoC
 TARGET_QCOM_SOC := sm8250
 
@@ -18,7 +22,9 @@ $(call inherit-product, hardware/mainline/samsung-common/samsung-common.mk)
 PRODUCT_AAPT_PREF_CONFIG := xxhdpi
 
 # Audio
-TARGET_AUDIO_HAL := default-aidl
+PRODUCT_PACKAGES += \
+    alsa-ucm-conf-files-conf.d_sm8250-r8q \
+    alsa-ucm-conf-files-Samsung_r8q
 
 # Bluetooth
 TARGET_BLUETOOTH_HAL := default-aidl
