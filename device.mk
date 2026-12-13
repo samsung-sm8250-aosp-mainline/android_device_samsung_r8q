@@ -186,7 +186,8 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
 PRODUCT_PACKAGES += \
     hexagonrpcd_sdsp_phony \
     vendor_etc_hexagonrpcd-root_sensors_sns_reg_version_symlink \
-    vendor_etc_hexagonrpcd-root_socinfo_ssc_hw_rev
+    vendor_etc_hexagonrpcd-root_sensors_ssc_hw_rev \
+    vendor_etc_hexagonrpcd-root_socinfo_symlink
 
 # Shipping API level
 TARGET_FOLLOWS_LATEST_SHIPPING_API_LEVEL := true

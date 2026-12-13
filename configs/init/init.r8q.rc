@@ -33,6 +33,9 @@ on late-fs
 
 on post-fs-data
     mkdir /data/vendor/sdx55_tftp 0770 root root
+    # Ensure hexagonrpcd-sdsp (user system) can read Samsung persist sensor registry
+    # through the rw overlayfs mounted over ro persist during post-fs
+    exec u:r:vendor_init:s0 -- /vendor/bin/sh -c "if [ -d /mnt/vendor/persist/sensors ]; then chmod -R a+rX /mnt/vendor/persist/sensors; fi"
 
 service vendor.sdx55_sahara /vendor/bin/sdx55_sahara
     class core
