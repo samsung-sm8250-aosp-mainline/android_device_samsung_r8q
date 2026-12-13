@@ -45,4 +45,6 @@ service vendor.sdx55_sahara /vendor/bin/sdx55_sahara
     group root system radio
 
 on boot
+    chown system system /sys/class/power_supply/max77705-charger/device/bypass_charging
+    chmod 0664 /sys/class/power_supply/max77705-charger/device/bypass_charging
     exec u:r:vendor_init:s0 -- /vendor/bin/sh /vendor/bin/init.r8q.dp_reprobe.sh

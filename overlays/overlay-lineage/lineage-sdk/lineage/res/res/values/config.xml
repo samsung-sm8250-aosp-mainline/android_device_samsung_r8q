@@ -8,6 +8,10 @@
     <integer name="config_deviceLightCapabilities">0</integer>
     <bool name="config_haveHigherAspectRatioScreen">true</bool>
 
+    <bool name="config_chargingControlEnabled">true</bool>
+    <integer name="config_defaultChargingControlMode">3</integer>
+    <integer name="config_defaultChargingControlLimit">80</integer>
+
     <string-array name="config_restartActionsList">
         <item>restart</item>
         <item>restart_recovery</item>
