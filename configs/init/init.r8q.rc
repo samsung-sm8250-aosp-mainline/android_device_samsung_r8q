@@ -38,3 +38,6 @@ service vendor.sdx55_sahara /vendor/bin/sdx55_sahara
     class core
     user root
     group root system radio
+
+on boot
+    exec u:r:vendor_init:s0 -- /vendor/bin/sh /vendor/bin/init.r8q.dp_reprobe.sh

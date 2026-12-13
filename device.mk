@@ -89,6 +89,7 @@ PRODUCT_PACKAGES += \
     fstab.r8q \
     fstab.r8q.vendor_ramdisk \
     init.r8q.rc \
+    init.r8q.dp_reprobe.sh \
     init.recovery.r8q.rc \
     ueventd.r8q.rc
 
