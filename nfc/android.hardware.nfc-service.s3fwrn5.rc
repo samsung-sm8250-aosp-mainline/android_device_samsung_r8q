@@ -1,0 +1,4 @@
+service vendor.nfc_hal_service /vendor/bin/hw/android.hardware.nfc-service.s3fwrn5
+    class hal
+    user nfc
+    group nfc

@@ -8,3 +8,4 @@ modalias_handling enabled
 
 /dev/mhi*                 0660   root       radio
 /dev/wwan*                0660   root       radio
+/dev/s3fwrn5-nci          0660   nfc        nfc
