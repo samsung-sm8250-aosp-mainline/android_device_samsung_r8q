@@ -336,13 +336,15 @@ void Nfc::closeInternal(bool send_close_event) {
         return statusError(NfcStatus::FAILED);
     }
 
-    std::lock_guard<std::mutex> write_guard(write_lock_);
+    std::unique_lock<std::mutex> write_guard(write_lock_);
+    std::shared_ptr<INfcClientCallback> cb;
     int nfc_fd = -1;
     {
         std::lock_guard<std::mutex> guard(lock_);
         if (callback_ == nullptr || fd_ < 0) {
             return statusError(NfcStatus::FAILED);
         }
+        cb = callback_;
         nfc_fd = fd_;
     }
 
@@ -350,9 +352,11 @@ void Nfc::closeInternal(bool send_close_event) {
         LOG(DEBUG) << "TX NCI frame (" << data.size() << " bytes)";
     }
 
-    ssize_t n = ::write(nfc_fd, data.data(), data.size());
+    ssize_t n = TEMP_FAILURE_RETRY(::write(nfc_fd, data.data(), data.size()));
     if (n < 0) {
         LOG(ERROR) << "write() failed: " << std::strerror(errno);
+        write_guard.unlock();
+        cb->sendEvent(NfcEvent::ERROR, NfcStatus::ERR_TRANSPORT);
         return ::ndk::ScopedAStatus::ok();
     }
 
