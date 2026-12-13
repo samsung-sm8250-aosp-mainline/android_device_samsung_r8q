@@ -52,7 +52,6 @@ qcom_common
 qcom_glink_smem
 qcom_sysmon
 apr
-qcom_q6v5_pas
 q6core
 q6afe
 q6afe-clocks

@@ -19,6 +19,9 @@ debug.hwui.renderer=skiagl
 vendor.remoteproc.cdsp.ignore=1
 vendor.remoteproc.mpss.ignore=1
 
+# Sensors
+vendor.sensors.ssc.discovery_wait_ms=5000
+
 # Vibrator
 vendor.vibrator.resonant_frequency_hz=180
 vendor.vibrator.effect.tick.duration_ms=8

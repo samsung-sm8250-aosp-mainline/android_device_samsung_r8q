@@ -16,6 +16,12 @@ sh_binary {
     vendor: true,
 }
 
+sh_binary {
+    name: "init.r8q.sensors.sh",
+    src: "init.r8q.sensors.sh",
+    vendor: true,
+}
+
 prebuilt_etc {
     name: "init.recovery.r8q.rc",
     src: "init.recovery.r8q.rc",
