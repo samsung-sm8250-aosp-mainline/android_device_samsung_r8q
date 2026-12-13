@@ -199,20 +199,10 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
 PRODUCT_PACKAGES += \
     hexagonrpcd_sdsp_phony \
     r8q_hexagonrpcd_sensors_config \
+    vendor_etc_hexagonrpcd-root_sensors_sns_reg_conf \
     vendor_etc_hexagonrpcd-root_sensors_sns_reg_version_symlink \
     vendor_etc_hexagonrpcd-root_sensors_ssc_hw_rev \
     vendor_etc_hexagonrpcd-root_socinfo_symlink
-
-r8q_sns_reg_config := $(firstword $(wildcard \
-    vendor/samsung/r8q-firmware/sensors/sns_reg_config \
-    vendor/samsung/r8q/proprietary/vendor/etc/sensors/sns_reg_config))
-ifneq ($(r8q_sns_reg_config),)
-PRODUCT_COPY_FILES += \
-    $(r8q_sns_reg_config):$(TARGET_COPY_OUT_VENDOR)/etc/hexagonrpcd-root/sensors/sns_reg.conf
-else
-$(warning Missing r8q sns_reg_config in vendor sources, relying on the device's persist partition)
-PRODUCT_PACKAGES += r8q_hexagonrpcd_sns_reg_conf_symlink
-endif
 
 # Shipping API level
 TARGET_FOLLOWS_LATEST_SHIPPING_API_LEVEL := true

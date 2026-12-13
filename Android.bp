@@ -16,11 +16,12 @@ mkdir {
     vendor: true,
 }
 
-install_symlink {
-    name: "r8q_hexagonrpcd_sns_reg_conf_symlink",
+prebuilt_etc {
+    name: "vendor_etc_hexagonrpcd-root_sensors_sns_reg_conf",
+    src: "configs/sensors/sns_reg.conf",
+    filename: "sns_reg.conf",
+    relative_install_path: "hexagonrpcd-root/sensors",
     soc_specific: true,
-    installed_location: "etc/hexagonrpcd-root/sensors/sns_reg.conf",
-    symlink_target: "/mnt/vendor/sns_reg.conf",
 }
 
 install_symlink {
