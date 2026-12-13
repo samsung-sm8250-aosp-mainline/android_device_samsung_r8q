@@ -152,7 +152,7 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.wifi.direct.xml:$(TARGET_COPY_OUT_ODM)/etc/permissions/android.hardware.wifi.direct.xml
 
 # Power
-TARGET_SUPPORTS_SUSPEND := false
+TARGET_SUPPORTS_SUSPEND := true
 
 # Radio
 TARGET_RADIO_HAL := mm-radio
