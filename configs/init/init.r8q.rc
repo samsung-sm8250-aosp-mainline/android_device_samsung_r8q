@@ -44,6 +44,14 @@ service vendor.sdx55_sahara /vendor/bin/sdx55_sahara
     user root
     group root system radio
 
+# SDX55M is an external PCIe/MHI modem (EFS served by sdx55_sahara); stop
+# integrated-MPSS rmtfs so it does not crash-loop looking for an mpss rproc.
+on property:init.svc.vendor.rmtfs=running
+    stop vendor.rmtfs
+
+on property:init.svc.vendor.rmtfs=restarting
+    stop vendor.rmtfs
+
 on boot
     chown system system /sys/class/power_supply/max77705-charger/device/bypass_charging
     chmod 0664 /sys/class/power_supply/max77705-charger/device/bypass_charging
