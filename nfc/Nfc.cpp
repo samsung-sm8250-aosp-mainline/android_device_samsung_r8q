@@ -20,7 +20,10 @@ namespace aidl::android::hardware::nfc {
 
 namespace {
 
-constexpr const char* kNfcDevicePath = "/dev/s3fwrn5-nci";
+constexpr const char* kNfcDevicePaths[] = {
+    "/dev/nxp-nci",
+    "/dev/s3fwrn5-nci",
+};
 constexpr int kIocPowerCycle = static_cast<int>(_IO('N', 1));
 constexpr size_t kMaxNciFrameSize = 512;
 
@@ -170,10 +173,19 @@ void Nfc::closeInternal(bool send_close_event) {
 
     closeInternal(false);
 
-    int nfc_fd = ::open(kNfcDevicePath, O_RDWR | O_CLOEXEC | O_NONBLOCK);
+    int nfc_fd = -1;
+    int last_errno = ENOENT;
+    for (const char* path : kNfcDevicePaths) {
+        nfc_fd = ::open(path, O_RDWR | O_CLOEXEC | O_NONBLOCK);
+        if (nfc_fd >= 0) {
+            LOG(INFO) << "Opened NFC device: " << path;
+            break;
+        }
+        last_errno = errno;
+    }
     if (nfc_fd < 0) {
-        LOG(ERROR) << "Failed to open " << kNfcDevicePath << ": "
-                   << std::strerror(errno);
+        LOG(ERROR) << "Failed to open NFC device (/dev/nxp-nci or /dev/s3fwrn5-nci): "
+                   << std::strerror(last_errno);
         return statusError(NfcStatus::ERR_TRANSPORT);
     }
 
