@@ -1,0 +1,20 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+prebuilt_etc {
+    name: "alsa-ucm-conf-files-Samsung_r8q",
+    vendor: true,
+    relative_install_path: "alsa/ucm2/Samsung/r8q",
+    src: "Samsung/r8q/HiFi.conf",
+    filename: "HiFi.conf",
+}
+
+prebuilt_etc {
+    name: "alsa-ucm-conf-files-conf.d_sm8250-r8q",
+    vendor: true,
+    relative_install_path: "alsa/ucm2/conf.d/sm8250",
+    src: "conf.d/sm8250/Samsung-Galaxy-S20-FE.conf",
+    filename: "Samsung-Galaxy-S20-FE.conf",
+}
