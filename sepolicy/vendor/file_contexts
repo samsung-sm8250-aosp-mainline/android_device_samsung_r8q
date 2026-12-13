@@ -6,4 +6,5 @@
 /dev/wwan[0-9a-zA-Z_-]+							u:object_r:wwan_device:s0
 /data/vendor/dbus(/.*)?							u:object_r:vendor_dbus_data_file:s0
 /data/vendor/sdx55_tftp(/.*)?						u:object_r:sdx55_tftp_data_file:s0
+/mnt/vendor/persist/sensors(/.*)?					u:object_r:vendor_persist_sensors_file:s0
 /sys/devices/platform/led-controller-(ktd2692|rt8547)/leds/[^/]+(/.*)?	u:object_r:vendor_sysfs_camera_flash:s0

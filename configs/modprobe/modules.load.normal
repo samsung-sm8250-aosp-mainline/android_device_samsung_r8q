@@ -63,3 +63,6 @@ q6routing
 snd-soc-lpass-va-macro
 snd-soc-sm8250
 snd-usb-audio
+
+# Sensors (SLPI FastRPC)
+fastrpc

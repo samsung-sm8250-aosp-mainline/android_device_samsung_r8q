@@ -9,6 +9,9 @@ DEVICE_PATH := device/samsung/r8q
 TARGET_AUDIO_HAL := mainline
 TARGET_AUDIO_MAINLINE_UCM_PROFILES := base
 
+# Sensors
+TARGET_SENSORS_HAL := mainline
+
 # SoC
 TARGET_QCOM_SOC := sm8250
 
@@ -124,7 +127,11 @@ endif
 
 # Permissions
 PRODUCT_PACKAGES += \
-    android.hardware.bluetooth_le.prebuilt.xml
+    android.hardware.bluetooth_le.prebuilt.xml \
+    android.hardware.sensor.accelerometer.prebuilt.xml \
+    android.hardware.sensor.compass.prebuilt.xml \
+    android.hardware.sensor.gyroscope.prebuilt.xml \
+    android.hardware.sensor.light.prebuilt.xml
 
 PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/configs/permissions/android.hardware.camera.flash.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.flash.xml \
@@ -176,7 +183,10 @@ PRODUCT_COPY_FILES += \
 $(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
 
 # Sensors
-TARGET_SENSORS_HAL := none
+PRODUCT_PACKAGES += \
+    hexagonrpcd_sdsp_phony \
+    vendor_etc_hexagonrpcd-root_sensors_sns_reg_version_symlink \
+    vendor_etc_hexagonrpcd-root_socinfo_ssc_hw_rev
 
 # Shipping API level
 TARGET_FOLLOWS_LATEST_SHIPPING_API_LEVEL := true

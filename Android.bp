@@ -9,3 +9,18 @@ soong_namespace {
         "hardware/mainline/qcom",
     ],
 }
+
+install_symlink {
+    name: "vendor_etc_hexagonrpcd-root_sensors_sns_reg_version_symlink",
+    soc_specific: true,
+    installed_location: "etc/hexagonrpcd-root/sensors/sns_reg_version",
+    symlink_target: "/mnt/vendor/persist/sensors/registry/sns_reg_version",
+}
+
+prebuilt_etc {
+    name: "vendor_etc_hexagonrpcd-root_socinfo_ssc_hw_rev",
+    src: "configs/sensors/ssc_hw_rev",
+    filename: "ssc_hw_rev",
+    relative_install_path: "hexagonrpcd-root/socinfo",
+    soc_specific: true,
+}

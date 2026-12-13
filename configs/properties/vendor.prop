@@ -17,7 +17,6 @@ debug.hwui.renderer=skiagl
 
 # Remoteproc
 vendor.remoteproc.cdsp.ignore=1
-vendor.remoteproc.slpi.ignore=1
 vendor.remoteproc.mpss.ignore=1
 
 # Vibrator
