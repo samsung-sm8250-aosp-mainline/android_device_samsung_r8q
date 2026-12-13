@@ -112,10 +112,15 @@ BOARD_QTI_DYNAMIC_PARTITIONS_SIZE := 10288627712
 $(foreach p, $(DLKM_PARTITIONS), \
     $(eval BOARD_USES_$(call to-upper, $(p))IMAGE := true))
 
+BOARD_PRODUCTIMAGE_PARTITION_RESERVED_SIZE := 2147483648
+BOARD_SYSTEMIMAGE_PARTITION_RESERVED_SIZE := 1073741824
+BOARD_SYSTEM_EXTIMAGE_PARTITION_RESERVED_SIZE := 536870912
+-include vendor/lineage/config/BoardConfigReservedSize.mk
+
 $(foreach p, $(call to-upper, $(ALL_PARTITIONS)), \
     $(eval BOARD_$(p)IMAGE_EXTFS_INODE_COUNT := -1) \
     $(eval BOARD_$(p)IMAGE_FILE_SYSTEM_TYPE := ext4) \
-    $(eval BOARD_$(p)IMAGE_PARTITION_RESERVED_SIZE := 67108864) \
+    $(eval BOARD_$(p)IMAGE_PARTITION_RESERVED_SIZE ?= 67108864) \
     $(eval TARGET_COPY_OUT_$(p) := $(call to-lower, $(p))))
 
 # Properties
