@@ -45,6 +45,7 @@ ak7375
 qcom-camss
 
 # Audio
+qrtr-smd
 qcom_pd_mapper
 snd-soc-cs35l41-i2c
 qcom_common
@@ -60,6 +61,7 @@ q6asm
 q6asm-dai
 q6adm
 q6routing
+pinctrl-sm8250-lpass-lpi
 snd-soc-lpass-va-macro
 snd-soc-sm8250
 snd-usb-audio
