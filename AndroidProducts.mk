@@ -10,5 +10,5 @@ PRODUCT_MAKEFILES := \
 
 $(foreach build_type, user userdebug eng, \
     $(eval COMMON_LUNCH_CHOICES += aosp_r8q-$(build_type)) \
-    $(eval COMMON_LUNCH_CHOICES += lineage_r8q-$(build_type))) \
+    $(eval COMMON_LUNCH_CHOICES += lineage_r8q-$(build_type)) \
     $(eval COMMON_LUNCH_CHOICES += custom_r8q-$(build_type)))
