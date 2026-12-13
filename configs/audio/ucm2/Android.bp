@@ -18,3 +18,17 @@ prebuilt_etc {
     src: "conf.d/sm8250/Samsung-Galaxy-S20-FE.conf",
     filename: "Samsung-Galaxy-S20-FE.conf",
 }
+
+install_symlink {
+    name: "alsa-ucm-conf-link-conf.d_sm8250_samsung-SamsungGalaxyS20FE",
+    soc_specific: true,
+    installed_location: "etc/alsa/ucm2/conf.d/sm8250/samsung-SamsungGalaxyS20FE.conf",
+    symlink_target: "Samsung-Galaxy-S20-FE.conf",
+}
+
+install_symlink {
+    name: "alsa-ucm-conf-link-conf.d_sm8250_samsung-SamsungGalaxyS20FE-",
+    soc_specific: true,
+    installed_location: "etc/alsa/ucm2/conf.d/sm8250/samsung-SamsungGalaxyS20FE-.conf",
+    symlink_target: "Samsung-Galaxy-S20-FE.conf",
+}

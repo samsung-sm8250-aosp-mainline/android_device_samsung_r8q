@@ -27,7 +27,9 @@ PRODUCT_AAPT_PREF_CONFIG := xxhdpi
 # Audio
 PRODUCT_PACKAGES += \
     alsa-ucm-conf-files-conf.d_sm8250-r8q \
-    alsa-ucm-conf-files-Samsung_r8q
+    alsa-ucm-conf-files-Samsung_r8q \
+    alsa-ucm-conf-link-conf.d_sm8250_samsung-SamsungGalaxyS20FE \
+    alsa-ucm-conf-link-conf.d_sm8250_samsung-SamsungGalaxyS20FE-
 
 # Bluetooth
 TARGET_BLUETOOTH_HAL := default-aidl
