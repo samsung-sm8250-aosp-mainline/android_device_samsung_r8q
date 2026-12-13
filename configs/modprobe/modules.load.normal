@@ -66,3 +66,6 @@ snd-usb-audio
 
 # Sensors (SLPI FastRPC)
 fastrpc
+
+# NFC (Samsung S3NRN4V / S3FWRN5)
+s3fwrn5_i2c
