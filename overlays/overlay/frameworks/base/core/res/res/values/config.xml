@@ -45,4 +45,7 @@
 
     <!-- Storage -->
     <bool name="config_batterySdCardAccessibility">true</bool>
+
+    <!-- Audio jack / DisplayPort audio detection via evdev -->
+    <bool name="config_useDevInputEventForAudioJack">true</bool>
 </resources>
