@@ -1,5 +1,6 @@
 # Audio
 vendor.audio.mainline.cards=Samsung-Galaxy-S20-FE
+vendor.audio.mainline.wait_for_cards_ms=5000
 vendor.audio.mainline.card.Samsung-Galaxy-S20-FE.bits=16
 vendor.audio.mainline.card.Samsung-Galaxy-S20-FE.rates=48000
 
