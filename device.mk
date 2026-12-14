@@ -51,6 +51,7 @@ $(call inherit-product, frameworks/native/build/phone-xhdpi-6144-dalvik-heap.mk)
 # Debugging
 TARGET_CONSOLE_AS_ROOT := true
 TARGET_ENABLE_EARLY_ADBD := true
+TARGET_ENABLE_SELOGGER := true
 
 # Display
 TARGET_LIGHT_HAL_SCAN_FOR_BACKLIGHT_DEVICES := true

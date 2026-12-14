@@ -24,7 +24,6 @@ BOARD_KERNEL_CMDLINE := \
     $(MAINLINE_COMMON_KERNEL_PARAMS) \
     $(MAINLINE_QCOM_KERNEL_PARAMS) \
     arm-smmu.disable_bypass=0 \
-    audit=0 \
     clk_ignore_unused \
     console=tty0 \
     i2c_qcom_geni.r8q_force_fifo=1 \
