@@ -402,14 +402,18 @@ void Gnss::handleGetEngineLock(QmiIndicationLocGetEngineLockOutput* output) {
     }
 }
 
-void Gnss::onSetEngineLockReady(GObject* source, GAsyncResult* res, gpointer /*userData*/) {
+void Gnss::onSetEngineLockReady(GObject* source, GAsyncResult* res, gpointer userData) {
+    auto* self = static_cast<Gnss*>(userData);
     g_autoptr(GError) error = nullptr;
     g_autoptr(QmiMessageLocSetEngineLockOutput) output =
             qmi_client_loc_set_engine_lock_finish(QMI_CLIENT_LOC(source), res, &error);
     if (output == nullptr || !qmi_message_loc_set_engine_lock_output_get_result(output, &error)) {
         LOG(WARNING) << "QMI LOC set-engine-lock failed: " << (error ? error->message : "unknown");
-    } else {
-        LOG(INFO) << "QMI LOC engine lock cleared";
+        return;
+    }
+    LOG(INFO) << "QMI LOC engine lock cleared";
+    if (self->sessionWanted_.load() && !self->sessionRunning_ && self->eventsRegistered_) {
+        self->startLocSession();
     }
 }
 
@@ -496,9 +500,12 @@ void Gnss::onStartReady(GObject* source, GAsyncResult* res, gpointer userData) {
         LOG(ERROR) << "QMI LOC start failed: " << (error ? error->message : "unknown");
         return;
     }
+    const bool wasRunning = self->sessionRunning_;
     self->sessionRunning_ = true;
     LOG(INFO) << "QMI LOC session started";
-    self->reportStatus(IGnssCallback::GnssStatusValue::SESSION_BEGIN);
+    if (!wasRunning) {
+        self->reportStatus(IGnssCallback::GnssStatusValue::SESSION_BEGIN);
+    }
 }
 
 void Gnss::stopLocSession() {
@@ -659,6 +666,7 @@ void Gnss::handlePositionReport(QmiIndicationLocPositionReportOutput* output) {
     }
     if (status == QMI_LOC_SESSION_STATUS_ENGINE_LOCKED) {
         LOG(WARNING) << "QMI LOC reported ENGINE_LOCKED; clearing engine lock";
+        sessionRunning_ = false;
         if (locClient_ != nullptr) {
             g_autoptr(QmiMessageLocSetEngineLockInput) input =
                     qmi_message_loc_set_engine_lock_input_new();
@@ -977,7 +985,11 @@ ndk::ScopedAStatus Gnss::setPositionMode(const PositionModeOptions& options) {
     minIntervalMs_.store(static_cast<uint32_t>(std::max<int32_t>(options.minIntervalMs, 1000)));
     postToWorker(
             [](gpointer data) -> gboolean {
-                static_cast<Gnss*>(data)->sendSetOperationMode();
+                auto* self = static_cast<Gnss*>(data);
+                self->sendSetOperationMode();
+                if (self->sessionWanted_.load() && self->sessionRunning_) {
+                    self->startLocSession();
+                }
                 return G_SOURCE_REMOVE;
             },
             this);
