@@ -78,6 +78,10 @@ else
 $(warning vendor/samsung/r8q-firmware not found; Adreno 650 zap shader will be missing)
 endif
 
+# GNSS
+PRODUCT_PACKAGES += \
+    android.hardware.gnss-service.qmi
+
 # HIDL
 PRODUCT_PACKAGES += \
     vndservicemanager
@@ -141,6 +145,7 @@ endif
 # Permissions
 PRODUCT_PACKAGES += \
     android.hardware.bluetooth_le.prebuilt.xml \
+    android.hardware.location.gps.prebuilt.xml \
     android.hardware.sensor.accelerometer.prebuilt.xml \
     android.hardware.sensor.compass.prebuilt.xml \
     android.hardware.sensor.gyroscope.prebuilt.xml \

@@ -1,0 +1,45 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_binary {
+    name: "android.hardware.gnss-service.qmi",
+    relative_install_path: "hw",
+    init_rc: ["android.hardware.gnss-service.qmi.rc"],
+    vintf_fragment_modules: ["android.hardware.gnss-service.qmi.xml"],
+    vendor: true,
+    defaults: [
+        "gnss_use_latest_hal_aidl_ndk_shared",
+        "libqmi_libqmi_glib_dep_defaults",
+    ],
+    cflags: [
+        "-DGLIB_VERSION_MIN_REQUIRED=GLIB_VERSION_2_56",
+        "-DGLIB_VERSION_MAX_ALLOWED=GLIB_VERSION_2_56",
+        "-DGLIB_DISABLE_DEPRECATION_WARNINGS",
+        "-DQMI_DISABLE_DEPRECATED",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    shared_libs: [
+        "libbase",
+        "libbinder_ndk",
+        "libgio-2.0",
+        "libglib-2.0",
+        "libgobject-2.0",
+        "liblog",
+        "libqrtr-glib",
+        "libutils",
+    ],
+    srcs: [
+        "Gnss.cpp",
+        "main.cpp",
+    ],
+}
+
+vintf_fragment {
+    name: "android.hardware.gnss-service.qmi.xml",
+    src: "android.hardware.gnss-service.qmi.xml",
+    vendor: true,
+}
