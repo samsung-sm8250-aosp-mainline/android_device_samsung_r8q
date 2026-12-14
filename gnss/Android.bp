@@ -11,7 +11,6 @@ cc_binary {
     vendor: true,
     defaults: [
         "gnss_use_latest_hal_aidl_ndk_shared",
-        "libqmi_libqmi_glib_dep_defaults",
     ],
     cflags: [
         "-DGLIB_VERSION_MIN_REQUIRED=GLIB_VERSION_2_56",
@@ -29,6 +28,7 @@ cc_binary {
         "libglib-2.0",
         "libgobject-2.0",
         "liblog",
+        "libqmi-glib",
         "libqrtr-glib",
         "libutils",
     ],
