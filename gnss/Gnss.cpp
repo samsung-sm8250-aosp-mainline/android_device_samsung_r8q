@@ -409,7 +409,8 @@ void Gnss::onSetEngineLockReady(GObject* source, GAsyncResult* res, gpointer use
         return;
     }
     LOG(INFO) << "QMI LOC engine lock cleared";
-    if (self->sessionWanted_.load() && !self->sessionRunning_ && self->eventsRegistered_) {
+    if (self->sessionWanted_.load() && !self->sessionRunning_ && self->eventsRegistered_ &&
+        !self->startFallbackTried_) {
         self->startLocSession();
     }
 }
