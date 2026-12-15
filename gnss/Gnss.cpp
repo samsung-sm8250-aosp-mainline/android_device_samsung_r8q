@@ -345,7 +345,8 @@ void Gnss::configureLocClient() {
         sendInjectUtcTime(nowMs, 1000);
     }
 
-    // Check SDX55M engine lock and clear it if locked.
+    // Clear any SDX55M engine lock directly and query current lock state.
+    sendSetEngineLockNone();
     qmi_client_loc_get_engine_lock(locClient_, nullptr, kQmiTimeoutSec, nullptr,
                                    onGetEngineLockReady, this);
 
@@ -392,11 +393,7 @@ void Gnss::handleGetEngineLock(QmiIndicationLocGetEngineLockOutput* output) {
     if (lockType != QMI_LOC_LOCK_TYPE_NONE) {
         LOG(INFO) << "Unlocking QMI LOC engine lock (was " << qmi_loc_lock_type_get_string(lockType)
                   << ")";
-        g_autoptr(QmiMessageLocSetEngineLockInput) input =
-                qmi_message_loc_set_engine_lock_input_new();
-        qmi_message_loc_set_engine_lock_input_set_lock_type(input, QMI_LOC_LOCK_TYPE_NONE, nullptr);
-        qmi_client_loc_set_engine_lock(locClient_, input, kQmiTimeoutSec, nullptr,
-                                       onSetEngineLockReady, this);
+        sendSetEngineLockNone();
     } else {
         LOG(INFO) << "QMI LOC engine lock is already none";
     }
@@ -435,6 +432,16 @@ void Gnss::onRegisterEventsReady(GObject* source, GAsyncResult* res, gpointer us
     }
 }
 
+void Gnss::sendSetEngineLockNone() {
+    if (locClient_ == nullptr) {
+        return;
+    }
+    g_autoptr(QmiMessageLocSetEngineLockInput) input = qmi_message_loc_set_engine_lock_input_new();
+    qmi_message_loc_set_engine_lock_input_set_lock_type(input, QMI_LOC_LOCK_TYPE_NONE, nullptr);
+    qmi_client_loc_set_engine_lock(locClient_, input, kQmiTimeoutSec, nullptr, onSetEngineLockReady,
+                                   this);
+}
+
 void Gnss::sendSetOperationMode() {
     if (locClient_ == nullptr) {
         return;
@@ -459,6 +466,10 @@ void Gnss::onSetOperationModeReady(GObject* source, GAsyncResult* res, gpointer 
 }
 
 void Gnss::startLocSession() {
+    startLocSessionWith(true);
+}
+
+void Gnss::startLocSessionWith(bool intermediateReports) {
     if (locClient_ == nullptr) {
         connectModem();
         return;
@@ -475,7 +486,10 @@ void Gnss::startLocSession() {
     g_autoptr(QmiMessageLocStartInput) input = qmi_message_loc_start_input_new();
     qmi_message_loc_start_input_set_session_id(input, kLocSessionId, nullptr);
     qmi_message_loc_start_input_set_intermediate_report_state(
-            input, QMI_LOC_INTERMEDIATE_REPORT_STATE_ENABLE, nullptr);
+            input,
+            intermediateReports ? QMI_LOC_INTERMEDIATE_REPORT_STATE_ENABLE
+                                : QMI_LOC_INTERMEDIATE_REPORT_STATE_DISABLE,
+            nullptr);
 
     uint32_t intervalMs = std::max<uint32_t>(minIntervalMs_.load(), 1000);
     qmi_message_loc_start_input_set_minimum_interval_between_position_reports(input, intervalMs,
@@ -497,6 +511,17 @@ void Gnss::onStartReady(GObject* source, GAsyncResult* res, gpointer userData) {
     g_autoptr(QmiMessageLocStartOutput) output =
             qmi_client_loc_start_finish(QMI_CLIENT_LOC(source), res, &error);
     if (output == nullptr || !qmi_message_loc_start_output_get_result(output, &error)) {
+        if (self->sessionWanted_.load() && !self->startFallbackTried_ && self->locClient_ != nullptr &&
+            error != nullptr &&
+            g_error_matches(error, QMI_PROTOCOL_ERROR, QMI_PROTOCOL_ERROR_GENERAL_ERROR)) {
+            self->startFallbackTried_ = true;
+            LOG(WARNING) << "QMI LOC start returned GeneralError; retrying in standalone mode";
+            self->sendSetEngineLockNone();
+            self->positionMode_.store(static_cast<int32_t>(GnssPositionMode::STANDALONE));
+            self->sendSetOperationMode();
+            self->startLocSessionWith(false);
+            return;
+        }
         LOG(ERROR) << "QMI LOC start failed: " << (error ? error->message : "unknown");
         return;
     }
@@ -609,6 +634,7 @@ void Gnss::onDeleteAssistanceDataReady(GObject* source, GAsyncResult* res, gpoin
 void Gnss::disconnectModem() {
     sessionRunning_ = false;
     eventsRegistered_ = false;
+    startFallbackTried_ = false;
     connecting_ = false;
 
     if (locClient_ != nullptr) {
@@ -667,14 +693,7 @@ void Gnss::handlePositionReport(QmiIndicationLocPositionReportOutput* output) {
     if (status == QMI_LOC_SESSION_STATUS_ENGINE_LOCKED) {
         LOG(WARNING) << "QMI LOC reported ENGINE_LOCKED; clearing engine lock";
         sessionRunning_ = false;
-        if (locClient_ != nullptr) {
-            g_autoptr(QmiMessageLocSetEngineLockInput) input =
-                    qmi_message_loc_set_engine_lock_input_new();
-            qmi_message_loc_set_engine_lock_input_set_lock_type(input, QMI_LOC_LOCK_TYPE_NONE,
-                                                                nullptr);
-            qmi_client_loc_set_engine_lock(locClient_, input, kQmiTimeoutSec, nullptr,
-                                           onSetEngineLockReady, this);
-        }
+        sendSetEngineLockNone();
         return;
     }
     if (status != QMI_LOC_SESSION_STATUS_SUCCESS && status != QMI_LOC_SESSION_STATUS_IN_PROGRESS) {
@@ -905,7 +924,9 @@ ndk::ScopedAStatus Gnss::start() {
     sessionWanted_.store(true);
     postToWorker(
             [](gpointer data) -> gboolean {
-                static_cast<Gnss*>(data)->startLocSession();
+                auto* self = static_cast<Gnss*>(data);
+                self->startFallbackTried_ = false;
+                self->startLocSession();
                 return G_SOURCE_REMOVE;
             },
             this);

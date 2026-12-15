@@ -118,10 +118,12 @@ class Gnss : public BnGnss {
     void scheduleReconnect();
     void configureLocClient();
     void startLocSession();
+    void startLocSessionWith(bool intermediateReports);
     void stopLocSession();
     void sendInjectUtcTime(int64_t timeMs, uint32_t uncertaintyMs);
     void sendInjectPosition(double lat, double lon, float accuracyMeters, int64_t timestampMs);
     void sendDeleteAssistanceData();
+    void sendSetEngineLockNone();
     void sendSetOperationMode();
 
     void handlePositionReport(QmiIndicationLocPositionReportOutput* output);
@@ -184,6 +186,7 @@ class Gnss : public BnGnss {
     bool connecting_ = false;
     bool eventsRegistered_ = false;
     bool sessionRunning_ = false;
+    bool startFallbackTried_ = false;
     guint reconnectSourceId_ = 0;
     gulong posSignalId_ = 0;
     gulong svSignalId_ = 0;
