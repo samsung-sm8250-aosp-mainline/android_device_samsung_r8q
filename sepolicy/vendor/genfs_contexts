@@ -1,0 +1,13 @@
+# Backlight
+genfscon sysfs /devices/platform/soc@0/ae00000.display-subsystem/ae94000.dsi/ae94000.dsi.0/backlight	u:object_r:vendor_sysfs_backlight:s0
+
+# Battery
+genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/980000.i2c/i2c-0/0-0036/max77705-battery.1.auto/power_supply	u:object_r:sysfs_batteryinfo:s0
+genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/980000.i2c/i2c-0/0-0069/bypass_charging				u:object_r:vendor_sysfs_bypass_charging:s0
+genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/980000.i2c/i2c-0/0-0069/power_supply				u:object_r:sysfs_batteryinfo:s0
+
+# PCIe
+genfscon sysfs /devices/platform/soc@0/1c10000.pcie	u:object_r:vendor_sysfs_pcie:s0
+
+# USB
+genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/980000.i2c/i2c-0/0-0025/dp_mode	u:object_r:vendor_sysfs_usbc:s0

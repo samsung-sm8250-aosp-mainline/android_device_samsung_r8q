@@ -17,6 +17,12 @@ sh_binary {
 }
 
 sh_binary {
+    name: "init.r8q.efs.sh",
+    src: "init.r8q.efs.sh",
+    vendor: true,
+}
+
+sh_binary {
     name: "init.r8q.sensors.sh",
     src: "init.r8q.sensors.sh",
     vendor: true,

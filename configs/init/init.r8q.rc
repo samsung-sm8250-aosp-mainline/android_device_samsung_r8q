@@ -7,7 +7,7 @@ import /vendor/etc/init/hw/init.mainline.qcom.rc
 
 # Bluetooth
 on post-fs
-    exec u:r:vendor_init:s0 -- /vendor/bin/sh -c "if [ -s /mnt/vendor/efs/bluetooth/bt_addr ]; then cat /mnt/vendor/efs/bluetooth/bt_addr > /mnt/vendor/bt_addr && chmod 0444 /mnt/vendor/bt_addr; fi"
+    exec_start vendor.r8q-efs-bt-addr
 
 # Kernel module loading
 on post-fs
@@ -18,7 +18,17 @@ on post-fs
 # Detect Single-SIM vs Dual-SIM (DSDS) hardware from Samsung EFS factory.prop
 # Runs after load_persist_props_action (post-fs-data) and before class_start main
 on early-boot
-    exec u:r:vendor_init:s0 -- /vendor/bin/sh -c "if grep -q 'multisim.config=dsds' /mnt/vendor/efs/factory.prop 2>/dev/null || grep -q 'simslotcount=2' /mnt/vendor/efs/factory.prop 2>/dev/null; then setprop ro.telephony.sim_slots.count 2; setprop ro.vendor.multisim.simslotcount 2; setprop persist.radio.multisim.config dsds; else setprop ro.telephony.sim_slots.count 1; setprop ro.vendor.multisim.simslotcount 1; setprop persist.radio.multisim.config ssss; fi"
+    exec_start vendor.r8q-efs-sim-slots
+
+on property:vendor.r8q.modem.simslotcount=1
+    setprop ro.telephony.sim_slots.count 1
+    setprop ro.vendor.multisim.simslotcount 1
+    setprop persist.radio.multisim.config ssss
+
+on property:vendor.r8q.modem.simslotcount=2
+    setprop ro.telephony.sim_slots.count 2
+    setprop ro.vendor.multisim.simslotcount 2
+    setprop persist.radio.multisim.config dsds
 
 # Mount
 on fs
@@ -33,11 +43,35 @@ on late-fs
 on post-fs-data
     mkdir /data/vendor/sdx55_tftp 0770 root root
     # Loading PAS boots the SLPI and starts its registry timeout immediately.
-    exec u:r:vendor_init:s0 -- /vendor/bin/sh /vendor/bin/init.r8q.sensors.sh
+    exec_start vendor.r8q-sensors-sh
     exec u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe -s -d /vendor/lib/modules qcom_q6v5_pas
     wait /dev/fastrpc-sdsp 2
     start vendor.hexagonrpcd-sdsp
     trigger start_all_remoteproc
+
+service vendor.r8q-dp-reprobe-sh /vendor/bin/init.r8q.dp_reprobe.sh
+    user root
+    group root
+    oneshot
+    disabled
+
+service vendor.r8q-efs-bt-addr /vendor/bin/init.r8q.efs.sh bt_addr
+    user root
+    group root
+    oneshot
+    disabled
+
+service vendor.r8q-efs-sim-slots /vendor/bin/init.r8q.efs.sh sim_slots
+    user root
+    group root
+    oneshot
+    disabled
+
+service vendor.r8q-sensors-sh /vendor/bin/init.r8q.sensors.sh
+    user root
+    group root system
+    oneshot
+    disabled
 
 service vendor.sdx55_sahara /vendor/bin/sdx55_sahara
     class core
@@ -55,4 +89,4 @@ on property:init.svc.vendor.rmtfs=restarting
 on boot
     chown system system /sys/class/power_supply/max77705-charger/device/bypass_charging
     chmod 0664 /sys/class/power_supply/max77705-charger/device/bypass_charging
-    exec u:r:vendor_init:s0 -- /vendor/bin/sh /vendor/bin/init.r8q.dp_reprobe.sh
+    exec_start vendor.r8q-dp-reprobe-sh
