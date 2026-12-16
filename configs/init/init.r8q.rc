@@ -57,13 +57,13 @@ service vendor.r8q-dp-reprobe-sh /vendor/bin/init.r8q.dp_reprobe.sh
 
 service vendor.r8q-efs-bt-addr /vendor/bin/init.r8q.efs.sh bt_addr
     user root
-    group root
+    group root system radio bluetooth
     oneshot
     disabled
 
 service vendor.r8q-efs-sim-slots /vendor/bin/init.r8q.efs.sh sim_slots
     user root
-    group root
+    group root system radio bluetooth
     oneshot
     disabled
 
