@@ -3,4 +3,7 @@ allow vendor_init vendor_dbus_data_file:dir create_dir_perms;
 allow vendor_init vendor_dbus_data_file:sock_file { getattr setattr unlink };
 allow vendor_init vendor_sysfs_bypass_charging:file setattr;
 
+get_prop(vendor_init, system_prop)
+set_prop(vendor_init, vendor_sensors_ssc_prop)
 set_prop(vendor_init, vendor_v4l2_codec2_prop)
+set_prop(vendor_init, vendor_vibrator_prop)

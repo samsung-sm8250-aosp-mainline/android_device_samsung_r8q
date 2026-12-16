@@ -11,3 +11,11 @@ genfscon sysfs /devices/platform/soc@0/1c10000.pcie	u:object_r:vendor_sysfs_pcie
 
 # USB
 genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/980000.i2c/i2c-0/0-0025/dp_mode	u:object_r:vendor_sysfs_usbc:s0
+
+# Wakeup
+genfscon sysfs /devices/platform/soc@0/1c10000.pcie/pci0002:00/0002:00:00.0/0002:01:00.0/mhi0/wakeup			u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/1c10000.pcie/pci0002:00/0002:00:00.0/0002:01:00.0/mhi1/wakeup			u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/1c10000.pcie/pci0002:00/0002:00:00.0/0002:01:00.0/wakeup				u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/980000.i2c/i2c-0/0-0036/max77705-battery.1.auto/power_supply/max170xx_battery/wakeup	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/980000.i2c/i2c-0/0-0066/wakeup					u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/980000.i2c/i2c-0/0-0069/power_supply/max77705-charger/wakeup	u:object_r:sysfs_wakeup:s0

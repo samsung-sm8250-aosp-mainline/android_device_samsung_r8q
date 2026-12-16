@@ -28,4 +28,7 @@
 /mnt/vendor/persist/sensors(/.*)?					u:object_r:vendor_persist_sensors_file:s0
 
 # Sysfs
-/sys/devices/platform/led-controller-(ktd2692|rt8547)/leds/[^/]+(/.*)?	u:object_r:vendor_sysfs_camera_flash:s0
+/sys/devices/platform/led-controller-(ktd2692|rt8547)/leds/[^/]+(/.*)?									u:object_r:vendor_sysfs_camera_flash:s0
+/sys/devices/platform/soc@0/1c10000\.pcie/pci[0-9a-f:]+/[^/]+/[^/]+(/mhi[0-9]+)?/wakeup(/.*)?						u:object_r:sysfs_wakeup:s0
+/sys/devices/platform/soc@0/9c0000\.geniqup/980000\.i2c/i2c-0/0-0036/max77705-battery\.1\.auto/power_supply/max170xx_battery/wakeup[0-9]*(/.*)?	u:object_r:sysfs_wakeup:s0
+/sys/devices/platform/soc@0/9c0000\.geniqup/980000\.i2c/i2c-0/0-0069/power_supply/max77705-charger/wakeup[0-9]*(/.*)?			u:object_r:sysfs_wakeup:s0

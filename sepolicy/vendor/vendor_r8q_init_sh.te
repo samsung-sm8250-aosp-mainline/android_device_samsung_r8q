@@ -6,7 +6,7 @@ init_daemon_domain(vendor_r8q_init_sh)
 allow vendor_r8q_init_sh kmsg_device:chr_file w_file_perms;
 allow vendor_r8q_init_sh mnt_vendor_file:dir { add_name search write };
 allow vendor_r8q_init_sh mnt_vendor_file:file create_file_perms;
-allow vendor_r8q_init_sh self:capability { chown fsetid };
+allow vendor_r8q_init_sh self:capability { chown dac_read_search fowner fsetid };
 allow vendor_r8q_init_sh sysfs:dir r_dir_perms;
 allow vendor_r8q_init_sh sysfs:lnk_file r_file_perms;
 allow vendor_r8q_init_sh vendor_configs_file:dir r_dir_perms;
@@ -17,5 +17,6 @@ allow vendor_r8q_init_sh vendor_shell_exec:file rx_file_perms;
 allow vendor_r8q_init_sh vendor_sysfs_usbc:file rw_file_perms;
 allow vendor_r8q_init_sh vendor_toolbox_exec:file rx_file_perms;
 
+r_dir_file(vendor_r8q_init_sh, bluetooth_efs_file)
 r_dir_file(vendor_r8q_init_sh, vendor_efs_file)
 set_prop(vendor_r8q_init_sh, vendor_r8q_modem_prop)
