@@ -60,6 +60,13 @@ q6asm
 q6asm-dai
 q6adm
 q6routing
+q6voice-common
+q6voice-mhi
+q6mvm
+q6cvs
+q6cvp
+q6voice
+q6voice-dai
 pinctrl-sm8250-lpass-lpi
 snd-soc-lpass-va-macro
 snd-soc-sm8250
