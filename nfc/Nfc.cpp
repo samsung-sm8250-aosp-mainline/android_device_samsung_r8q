@@ -186,14 +186,14 @@ void Nfc::closeInternal(bool send_close_event) {
     if (nfc_fd < 0) {
         LOG(ERROR) << "Failed to open NFC device (/dev/nxp-nci or /dev/s3fwrn5-nci): "
                    << std::strerror(last_errno);
-        return statusError(NfcStatus::ERR_TRANSPORT);
+        return clientCallback->sendEvent(NfcEvent::OPEN_CPLT, NfcStatus::ERR_TRANSPORT);
     }
 
     int stop_efd = ::eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
     if (stop_efd < 0) {
         LOG(ERROR) << "Failed to create eventfd: " << std::strerror(errno);
         ::close(nfc_fd);
-        return statusError(NfcStatus::FAILED);
+        return clientCallback->sendEvent(NfcEvent::OPEN_CPLT, NfcStatus::FAILED);
     }
 
     {
