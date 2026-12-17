@@ -1,3 +1,4 @@
 type mhi_uci_device, dev_type;
 type vendor_efs_block_device, dev_type;
+type vendor_persist_block_device, dev_type;
 type wwan_device, dev_type;

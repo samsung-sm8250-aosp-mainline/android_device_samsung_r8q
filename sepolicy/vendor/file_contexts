@@ -1,8 +1,9 @@
 # Block devices
 /dev/block/platform/soc@0/1d84000\.ufshc/by-name/efs		u:object_r:vendor_efs_block_device:s0
-/dev/block/platform/soc@0/1d84000\.ufshc/by-name/super		u:object_r:super_block_device:s0
 /dev/block/platform/soc@0/1d84000\.ufshc/by-name/mdm1m9kefs[1-3]	u:object_r:modem_block_device:s0
 /dev/block/platform/soc@0/1d84000\.ufshc/by-name/mdmddr		u:object_r:modem_block_device:s0
+/dev/block/platform/soc@0/1d84000\.ufshc/by-name/persist	u:object_r:vendor_persist_block_device:s0
+/dev/block/platform/soc@0/1d84000\.ufshc/by-name/super		u:object_r:super_block_device:s0
 
 # Data
 /data/vendor/dbus(/.*)?							u:object_r:vendor_dbus_data_file:s0
@@ -31,7 +32,10 @@
 
 # Sysfs
 /sys/devices/platform/led-controller-(ktd2692|rt8547)/leds/[^/]+(/.*)?									u:object_r:vendor_sysfs_camera_flash:s0
+/sys/devices/platform/soc@0/1c00000\.pcie/pci[0-9a-f:]+/[^/]+/([^/]+/(mhi[0-9]+/)?)?wakeup(/.*)?						u:object_r:sysfs_wakeup:s0
 /sys/devices/platform/soc@0/1c10000\.pcie/pci[0-9a-f:]+/[^/]+/([^/]+/(mhi[0-9]+/)?)?wakeup(/.*)?				u:object_r:sysfs_wakeup:s0
-/sys/devices/platform/soc@0/9c0000\.geniqup/980000\.i2c/i2c-0/0-0036/max77705-battery\.[0-9]+\.auto/power_supply/max170xx_battery(/.*)?		u:object_r:sysfs_batteryinfo:s0
+/sys/devices/platform/soc@0/5c00000\.remoteproc/wakeup[0-9]*(/.*)?										u:object_r:sysfs_wakeup:s0
 /sys/devices/platform/soc@0/9c0000\.geniqup/980000\.i2c/i2c-0/0-0036/max77705-battery\.[0-9]+\.auto/power_supply/max170xx_battery/wakeup[0-9]*(/.*)?	u:object_r:sysfs_wakeup:s0
+/sys/devices/platform/soc@0/9c0000\.geniqup/980000\.i2c/i2c-0/0-0036/max77705-battery\.[0-9]+\.auto/power_supply/max170xx_battery(/.*)?		u:object_r:sysfs_batteryinfo:s0
 /sys/devices/platform/soc@0/9c0000\.geniqup/980000\.i2c/i2c-0/0-0069/power_supply/max77705-charger/wakeup[0-9]*(/.*)?			u:object_r:sysfs_wakeup:s0
+/sys/devices/platform/soc@0/c263000\.thermal-sensor/wakeup[0-9]*(/.*)?									u:object_r:sysfs_wakeup:s0
