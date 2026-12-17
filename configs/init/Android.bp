@@ -4,6 +4,13 @@
 //
 
 prebuilt_etc {
+    name: "init.r8q.power.rc",
+    src: "init.r8q.power.rc",
+    sub_dir: "init",
+    system_ext_specific: true,
+}
+
+prebuilt_etc {
     name: "init.r8q.rc",
     src: "init.r8q.rc",
     sub_dir: "init/hw",

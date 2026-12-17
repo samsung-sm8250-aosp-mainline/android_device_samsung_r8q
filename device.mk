@@ -101,6 +101,7 @@ PRODUCT_PACKAGES += \
     init.r8q.rc \
     init.r8q.dp_reprobe.sh \
     init.r8q.efs.sh \
+    init.r8q.power.rc \
     init.r8q.sensors.sh \
     init.recovery.r8q.rc \
     ueventd.r8q.rc
