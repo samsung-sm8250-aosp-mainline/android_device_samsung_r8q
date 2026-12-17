@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+
+on load-bpf-programs
+    setprop sys.use_memfd ${ro.boot.use_memfd:-true}
+
+on post-fs-data
+    restorecon_recursive /data/nfc
