@@ -1,0 +1,2 @@
+allow dumpstate firmware_mnt_file:dir getattr;
+allow dumpstate firmware_mnt_file:filesystem getattr;
