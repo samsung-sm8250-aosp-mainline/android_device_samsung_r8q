@@ -108,8 +108,6 @@ PRODUCT_PACKAGES += \
     init.recovery.r8q.rc \
     ueventd.r8q.rc
 
-PRODUCT_PACKAGES += zram.rc
-
 $(call soong_config_set,libinit,vendor_init_lib,//$(DEVICE_PATH):init_r8q)
 $(call soong_config_set,mainline_common_libinit,set_properties_from,devicetree)
 
