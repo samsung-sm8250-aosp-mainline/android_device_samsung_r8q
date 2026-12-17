@@ -1,0 +1,2 @@
+allow traced statsd_atoms_list_file:dir search;
+allow traced statsd_atoms_list_file:file { getattr open read };
