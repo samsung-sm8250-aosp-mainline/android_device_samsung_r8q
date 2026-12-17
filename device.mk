@@ -11,6 +11,7 @@ TARGET_AUDIO_MAINLINE_UCM_PROFILES := base
 
 # Sensors
 TARGET_SENSORS_HAL := mainline
+TARGET_THERMAL_HAL := linaro-libpm
 
 # SoC
 TARGET_QCOM_SOC := sm8250
