@@ -8,6 +8,7 @@ vendor.audio.mainline.card.Samsung-Galaxy-S20-FE.rates=48000
 vendor.camera.wait_internal_count=3
 vendor.camera.device.imx555.ae_target_percent=20
 vendor.camera.device.imx616.prefer_rgb=true
+vendor.camera.device.s5k3l6.ae_target_percent=20
 
 # Display
 vendor.hwc.drm.device=/dev/dri/card1
