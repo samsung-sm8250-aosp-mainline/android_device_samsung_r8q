@@ -1,5 +1,5 @@
-vendor_public_prop(vendor_display_vds_prop)
 vendor_internal_prop(vendor_r8q_modem_prop)
 vendor_internal_prop(vendor_r8q_thermal_config_prop)
 vendor_internal_prop(vendor_sensors_ssc_prop)
 vendor_internal_prop(vendor_vibrator_prop)
+vendor_public_prop(vendor_display_vds_prop)

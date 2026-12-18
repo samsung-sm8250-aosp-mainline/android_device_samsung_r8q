@@ -1,0 +1,1 @@
+allow dlkm_loader self:capability net_admin;
