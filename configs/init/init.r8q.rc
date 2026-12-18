@@ -25,7 +25,11 @@ on post-fs
 # Detect Single-SIM vs Dual-SIM (DSDS) hardware from Samsung EFS factory.prop
 # Runs after load_persist_props_action (post-fs-data) and before class_start main
 on early-boot
+    mkdir /mnt/vendor/r8q-sim 0700 root root
+    copy /mnt/vendor/efs/factory.prop /mnt/vendor/r8q-sim/factory.prop
     exec_start vendor.r8q-efs-sim-slots
+    rm /mnt/vendor/r8q-sim/factory.prop
+    rmdir /mnt/vendor/r8q-sim
 
 on property:vendor.r8q.modem.simslotcount=1
     setprop ro.telephony.sim_slots.count 1

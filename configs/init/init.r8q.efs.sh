@@ -12,8 +12,7 @@ case "$1" in
         fi
         ;;
     sim_slots)
-        if grep -q 'multisim.config=dsds' /mnt/vendor/efs/factory.prop 2>/dev/null ||
-           grep -q 'simslotcount=2' /mnt/vendor/efs/factory.prop 2>/dev/null; then
+        if grep -Eq 'multisim\.config=dsds|simslotcount=2' /mnt/vendor/r8q-sim/factory.prop 2>/dev/null; then
             setprop vendor.r8q.modem.simslotcount 2
         else
             setprop vendor.r8q.modem.simslotcount 1
