@@ -33,7 +33,8 @@ BOARD_KERNEL_CMDLINE := \
     msm.transparent_hugepage=0 \
     panic=30 \
     cpuidle.governor=teo \
-    pd_ignore_unused
+    pd_ignore_unused \
+    pcie_aspm=off
 
 BOARD_BOOTCONFIG += androidboot.selinux=permissive
 
