@@ -25,6 +25,7 @@ BOARD_KERNEL_CMDLINE := \
     $(MAINLINE_QCOM_KERNEL_PARAMS) \
     arm-smmu.disable_bypass=0 \
     console=tty0 \
+    fw_devlink.sync_state=timeout \
     i2c_qcom_geni.r8q_force_fifo=1 \
     irqchip.gicv3_pseudo_nmi=1 \
     msm.r8q_zap_dyn=1 \
