@@ -39,6 +39,7 @@ qcom-iris
 camcc-sm8250
 i2c-qcom-cci
 hi847
+imx555
 imx616
 s5k3l6
 ak7375
