@@ -1,4 +1,4 @@
 # SPDX-License-Identifier: Apache-2.0
 
 on early-boot
-    write /proc/sys/kernel/sched_util_clamp_min_rt_default 512
+    write /proc/sys/kernel/sched_util_clamp_min_rt_default 256
