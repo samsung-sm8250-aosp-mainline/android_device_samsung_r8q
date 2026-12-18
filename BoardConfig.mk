@@ -36,8 +36,6 @@ BOARD_KERNEL_CMDLINE := \
     pd_ignore_unused \
     pcie_aspm=powersave
 
-BOARD_BOOTCONFIG += androidboot.selinux=permissive
-
 # Bootloader
 BOARD_BOOT_HEADER_VERSION := 4
 BOARD_MKBOOTIMG_ARGS += --header_version $(BOARD_BOOT_HEADER_VERSION)
