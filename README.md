@@ -14,12 +14,13 @@ Last updated: 16/12/2026 | Kernel: `7.4.0-rc7`
 | USB, ADB, Charging, Battery, Bypass Charging | Working | |
 | Audio & Venus (Decode / Encode) | Working | |
 | Cameras (UW, Telephoto and Main) & Flashlight | Working | |
-| Telephoto Camera | Partial | Focus is broken |
+| Telephoto Camera | Working | |
 | Sensors (Accel, Mag, Gyro, Light) | Working | |
 | Proximity Sensor | WIP | |
 | Partitions (Super/Dynamic), SD Card, Buttons, Deep Sleep | Working | |
 | GNSS | Partial | |
 | FOD | Partial | |
+| SELinux Enforcing | Working | |
 | DisplayPort | Untested | Pending verification |
 
 ## Notes
