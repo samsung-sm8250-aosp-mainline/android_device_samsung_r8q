@@ -13,9 +13,8 @@ Last updated: 16/12/2026 | Kernel: `7.4.0-rc7`
 | Wi-Fi, Hotspot, Bluetooth, NFC, RIL | Working | |
 | USB, ADB, Charging, Battery, Bypass Charging | Working | |
 | Audio & Venus (Decode / Encode) | Working | |
-| Cameras (Ultrawide, Front) & Flashlight | Working | |
+| Cameras (UW, Telephoto and Main) & Flashlight | Working | |
 | Telephoto Camera | Partial | Focus is broken |
-| Main Rear Camera | Broken | |
 | Sensors (Accel, Mag, Gyro, Light) | Working | |
 | Proximity Sensor | WIP | |
 | Partitions (Super/Dynamic), SD Card, Buttons, Deep Sleep | Working | |
