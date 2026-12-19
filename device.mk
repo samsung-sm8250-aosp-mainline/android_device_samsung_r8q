@@ -140,6 +140,10 @@ PRODUCT_COPY_FILES += \
 # Overlays
 PRODUCT_PACKAGES += R8qWifiOverlay
 
+ifneq ($(wildcard hardware/lineage/generic-ims/ims.mk),)
+PRODUCT_PACKAGES += CarrierSettingsOverlayCommon
+endif
+
 DEVICE_PACKAGE_OVERLAYS += \
     $(DEVICE_PATH)/overlays/overlay
 
