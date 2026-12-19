@@ -791,7 +791,8 @@ static void scan_dev_dir(void)
 #define QMI_DMS_SUB_SECONDARY		2U
 
 #define QMI_UIM_QRTR_SERVICE		11U
-#define QMI_UIM_GET_CARD_STATUS		0x002FU
+#define QMI_UIM_GET_SLOTS_STATUS	0x0047U
+#define QMI_UIM_SWITCH_SLOT_EXT		0x0062U
 #define QMI_UIM_POWER_DOWN		0x0030U
 #define QMI_UIM_POWER_UP		0x0031U
 
@@ -1563,97 +1564,182 @@ static int qmi_uim_txn(int fd, uint32_t node, uint32_t port, uint16_t msgid,
 	return -1;
 }
 
-static bool qmi_uim_any_slot_present(const uint8_t *resp, int resp_len)
+/* Return a TLV only from a complete, successful QMI response. */
+static const uint8_t *uim_tlv(const uint8_t *buf, int n, uint8_t type, int *size)
 {
+	const uint8_t *value = NULL;
+	bool success = false;
 	int off = 7;
-	uint16_t msg_len;
 
-	if (resp_len < 7)
-		return false;
+	if (n < off || n - off != (buf[5] | (buf[6] << 8)))
+		return NULL;
+	while (off + 3 <= n) {
+		int len = buf[off + 1] | (buf[off + 2] << 8);
+		uint8_t tag = buf[off];
 
-	msg_len = (uint16_t)(resp[5] | ((uint16_t)resp[6] << 8));
-	while (off + 3 <= resp_len && off < 7 + msg_len) {
-		uint8_t type = resp[off];
-		uint16_t len = (uint16_t)(resp[off + 1] |
-					  ((uint16_t)resp[off + 2] << 8));
 		off += 3;
-		if (off + len > resp_len)
-			break;
-
-		/* TLV 0x10: Card Status */
-		if (type == 0x10 && len >= 9) {
-			uint8_t num_slots = resp[off + 8];
-			int pos = off + 9;
-			uint8_t s;
-
-			for (s = 0; s < num_slots && pos + 6 <= off + len; s++) {
-				uint8_t card_state = resp[pos];
-				uint8_t num_apps = resp[pos + 5];
-
-				if (card_state == 1) /* PRESENT */
-					return true;
-
-				pos += 6;
-				while (num_apps > 0 && pos + 7 <= off + len) {
-					uint8_t aid_len = resp[pos + 6];
-					if (pos + 14 + aid_len > off + len)
-						break;
-					pos += 14 + aid_len;
-					num_apps--;
-				}
-			}
+		if (len > n - off)
+			return NULL;
+		if (tag == 2)
+			success = len == 4 && !buf[off] && !buf[off + 1];
+		if (tag == type) {
+			value = buf + off;
+			*size = len;
 		}
 		off += len;
 	}
+	return success && off == n ? value : NULL;
+}
 
+static bool uim_command(int fd, uint32_t node, uint32_t port, uint16_t id,
+			const uint8_t *data, uint16_t len)
+{
+	uint8_t resp[128];
+	int size;
+	int n = qmi_uim_txn(fd, node, port, id, data, len, resp, sizeof(resp));
+
+	return uim_tlv(resp, n, 2, &size) != NULL;
+}
+
+/* Physical slots are one-based. Never log or retain the ICCID. */
+struct uim_slots {
+	int count;
+	int primary;
+	bool present[2];
+};
+
+static bool uim_read_slots(int fd, uint32_t node, uint32_t port, struct uim_slots *slots)
+{
+	uint8_t resp[1024];
+	int len, n = qmi_uim_txn(fd, node, port, QMI_UIM_GET_SLOTS_STATUS,
+				 NULL, 0, resp, sizeof(resp));
+	const uint8_t *p = uim_tlv(resp, n, 0x10, &len);
+
+	if (!p || len < 1 || !p[0] || p[0] > 2)
+		return false;
+	*slots = (struct uim_slots){ .count = *p++ };
+	len--;
+	for (int i = 0; i < slots->count; i++) {
+		if (len < 10 || p[9] > len - 10)
+			return false;
+		if (p[4] == 1 && p[8] == 1) {
+			if (slots->primary)
+				return false;
+			slots->primary = i + 1;
+		}
+		slots->present[i] = p[0] == 2 || p[9] != 0;
+		len -= 10 + p[9];
+		p += 10 + p[9];
+	}
+	return slots->primary != 0;
+}
+
+static bool uim_map_primary(int fd, uint32_t node, uint32_t port, int primary)
+{
+	/* SWITCH_SLOT_EXT takes a physical slot for each logical slot. */
+	const uint8_t map[] = { 1, 9, 0, 2, primary, 0, 0, 0, 3 - primary, 0, 0, 0 };
+	struct uim_slots slots;
+
+	if (!uim_command(fd, node, port, QMI_UIM_SWITCH_SLOT_EXT, map, sizeof(map)))
+		return false;
+	for (int i = 0; i < 10; i++) {
+		usleep(100000);
+		if (uim_read_slots(fd, node, port, &slots) && slots.primary == primary)
+			return true;
+	}
 	return false;
+}
+
+static bool uim_probe_primary(int fd, uint32_t node, uint32_t port, int primary,
+			      struct uim_slots *slots)
+{
+	/* POWER_UP addresses logical slot 1 even when the tray uses SIM 2. */
+	const uint8_t down[] = { 1, 1, 0, 1 };
+	const uint8_t up[] = { 1, 1, 0, 1, 0x10, 1, 0, 1 };
+
+	if (!uim_read_slots(fd, node, port, slots) || slots->primary != primary)
+		return false;
+	if (slots->present[primary - 1])
+		return true;
+
+	uim_command(fd, node, port, QMI_UIM_POWER_DOWN, down, sizeof(down));
+	usleep(300000);
+	if (!uim_command(fd, node, port, QMI_UIM_POWER_UP, up, sizeof(up)) &&
+	    !uim_command(fd, node, port, QMI_UIM_POWER_UP, up, sizeof(up)))
+		return false;
+
+	/* Allow the ATR and card application discovery to complete. */
+	for (int i = 0; i < 10; i++) {
+		usleep(150000);
+		if (!uim_read_slots(fd, node, port, slots) || slots->primary != primary)
+			return false;
+		if (slots->present[primary - 1])
+			break;
+	}
+	return true;
 }
 
 static void sdx55_uim_powerup_slots(uint32_t node, uint32_t port)
 {
-	uint8_t resp[1024];
-	struct timeval tv = { .tv_sec = 3, .tv_usec = 0 };
-	int fd;
-	uint8_t slot;
+	struct timeval tv = { .tv_sec = 3 };
+	struct uim_slots slots;
+	int fd, first, other;
 
-	/* Allow UIM task on MPSS to finish initial tray check */
 	usleep(200000);
-
 	fd = qrtr_open_bound(NULL);
 	if (fd < 0)
 		return;
-	setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+	if (setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv)) < 0 ||
+	    !uim_read_slots(fd, node, port, &slots))
+		goto out;
 
-	int n = qmi_uim_txn(fd, node, port, QMI_UIM_GET_CARD_STATUS,
-			    NULL, 0, resp, sizeof(resp));
-	if (n > 0 && qmi_uim_any_slot_present(resp, n)) {
-		ALOGI("UIM: SIM already present on %u:%u, skipping hot-swap bypass",
-		      node, port);
-		close(fd);
-		return;
+	first = slots.primary;
+	if (slots.present[first - 1])
+		goto out;
+	other = 3 - first;
+	if (!slots.present[other - 1] &&
+	    !uim_probe_primary(fd, node, port, first, &slots))
+		goto out;
+	if (slots.present[first - 1]) {
+		if (first == 2)
+			goto redetect;
+		goto out;
 	}
+	if (slots.count != 2)
+		goto out;
 
-	ALOGI("UIM: powering up SIM slots on %u:%u with ignore_hot_swap_switch",
-	      node, port);
-
-	for (slot = 1; slot <= 2; slot++) {
-		uint8_t pd[4] = { 0x01, 0x01, 0x00, slot };
-		qmi_uim_txn(fd, node, port, QMI_UIM_POWER_DOWN,
-			    pd, sizeof(pd), resp, sizeof(resp));
+#ifdef __ANDROID__
+	/* The QRTR service can appear before early-boot reads factory.prop. */
+	char count[PROP_VALUE_MAX] = { 0 };
+	for (int i = 0; i < 25; i++) {
+		if (__system_property_get("vendor.r8q.modem.simslotcount", count))
+			break;
+		usleep(200000);
 	}
+	if (strcmp(count, "2"))
+		goto out;
+#endif
 
-	usleep(300000);
+	/* ModemManager may have selected a card while we were waiting. */
+	if (!uim_read_slots(fd, node, port, &slots) || slots.count != 2 ||
+	    slots.primary != first || slots.present[first - 1])
+		goto out;
+	if (!uim_map_primary(fd, node, port, other))
+		goto out;
+	if (uim_probe_primary(fd, node, port, other, &slots) && slots.present[other - 1])
+		goto redetect;
 
-	for (slot = 1; slot <= 2; slot++) {
-		/* TLV 0x01: slot, TLV 0x10: ignore_hot_swap_switch = 1 */
-		uint8_t pu[8] = {
-			0x01, 0x01, 0x00, slot,
-			0x10, 0x01, 0x00, 0x01,
-		};
-		qmi_uim_txn(fd, node, port, QMI_UIM_POWER_UP,
-			    pu, sizeof(pu), resp, sizeof(resp));
-	}
+	/* Do not undo a concurrent selection or move a newly detected card. */
+	if (uim_read_slots(fd, node, port, &slots) && slots.primary == other &&
+	    !slots.present[other - 1] && !uim_map_primary(fd, node, port, first))
+		ALOGW("UIM: could not restore physical slot %d", first);
+	goto out;
 
+redetect:
+	ALOGI("UIM: detected SIM in physical slot %d", slots.primary);
+	/* Discard a cached sim-missing result from the initial scan. */
+	__system_property_set("vendor.r8q.modem.uim_ready", "1");
+out:
 	close(fd);
 }
 

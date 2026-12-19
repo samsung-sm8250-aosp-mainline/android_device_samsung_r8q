@@ -89,6 +89,10 @@ service vendor.sdx55_sahara /vendor/bin/sdx55_sahara
     user root
     group root system radio
 
+# Refresh the slot list after UIM discovers a card missed by the tray switch.
+on property:vendor.r8q.modem.uim_ready=1
+    restart vendor.modemmanager
+
 # SDX55M is an external PCIe/MHI modem (EFS served by sdx55_sahara); stop
 # integrated-MPSS rmtfs so it does not crash-loop looking for an mpss rproc.
 on property:init.svc.vendor.rmtfs=running
