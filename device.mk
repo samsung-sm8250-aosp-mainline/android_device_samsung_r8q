@@ -9,6 +9,9 @@ DEVICE_PATH := device/samsung/r8q
 TARGET_AUDIO_HAL := mainline
 TARGET_AUDIO_MAINLINE_UCM_PROFILES := base
 
+# Radio
+TARGET_RADIO_HAL := mm-radio
+
 # Sensors
 TARGET_SENSORS_HAL := mainline
 TARGET_THERMAL_HAL := linaro-libpm
@@ -176,8 +179,6 @@ $(call soong_config_set_bool,lineage_health,charging_control_supports_bypass,tru
 endif
 
 # Radio
-TARGET_RADIO_HAL := mm-radio
-
 PRODUCT_PACKAGES += \
     sdx55_sahara
 
