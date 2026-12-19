@@ -10,6 +10,7 @@ ath11k_pci
 
 # Modem (SDX55M over PCIe/MHI)
 mhi_pci_generic
+mhi_satellite
 mhi_uci
 wwan
 mhi_wwan_ctrl
