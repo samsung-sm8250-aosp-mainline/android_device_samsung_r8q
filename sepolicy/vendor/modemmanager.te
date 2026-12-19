@@ -8,6 +8,8 @@ allow modemmanager device:dir r_dir_perms;
 allow modemmanager self:capability { net_admin net_raw };
 allow modemmanager self:netlink_kobject_uevent_socket create_socket_perms_no_ioctl;
 allow modemmanager self:qipcrtr_socket create_socket_perms_no_ioctl;
+# Create and remove QMAP links, and reset the parent before QMI negotiation.
+allowxperm modemmanager self:netlink_route_socket nlmsg { 0x10 0x11 0x13 };
 allow modemmanager sysfs:dir r_dir_perms;
 allow modemmanager sysfs_net:dir r_dir_perms;
 allow modemmanager sysfs_net:file rw_file_perms;
