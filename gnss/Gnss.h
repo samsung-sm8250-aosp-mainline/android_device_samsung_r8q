@@ -127,7 +127,7 @@ class Gnss : public BnGnss {
     void sendSetOperationMode();
 
     void handlePositionReport(QmiIndicationLocPositionReportOutput* output);
-    void handleGnssSvInfo(QmiIndicationLocGnssSvInfoOutput* output);
+    void handleGnssSvInfo(QmiMessage* message);
     void handleNmea(QmiIndicationLocNmeaOutput* output);
     void handleGetEngineLock(QmiIndicationLocGetEngineLockOutput* output);
 
@@ -152,8 +152,7 @@ class Gnss : public BnGnss {
     static void onPositionReportSignal(QmiClientLoc* client,
                                        QmiIndicationLocPositionReportOutput* output,
                                        gpointer userData);
-    static void onGnssSvInfoSignal(QmiClientLoc* client, QmiIndicationLocGnssSvInfoOutput* output,
-                                   gpointer userData);
+    static void onIndication(QmiDevice* device, QmiMessage* message, gpointer userData);
     static void onNmeaSignal(QmiClientLoc* client, QmiIndicationLocNmeaOutput* output,
                              gpointer userData);
     static void onGetEngineLockSignal(QmiClientLoc* client,
@@ -190,6 +189,8 @@ class Gnss : public BnGnss {
     guint reconnectSourceId_ = 0;
     gulong posSignalId_ = 0;
     gulong svSignalId_ = 0;
+    std::vector<guint16> usedSvs_;
+    int64_t usedSvsUntilNs_ = 0;
     gulong nmeaSignalId_ = 0;
     gulong lockSignalId_ = 0;
     gulong removedSignalId_ = 0;

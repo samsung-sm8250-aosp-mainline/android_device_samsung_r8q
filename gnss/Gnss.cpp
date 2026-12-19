@@ -6,6 +6,7 @@
 #define LOG_TAG "android.hardware.gnss-service.qmi"
 
 #include "Gnss.h"
+#include "LocSv.h"
 
 #include <android-base/logging.h>
 #include <utils/SystemClock.h>
@@ -40,7 +41,7 @@ struct InjectPositionReq {
     int64_t timestampMs;
 };
 
-GnssConstellationType mapQmiConstellation(QmiLocSystem system, uint16_t rawSvid, int32_t* outSvid) {
+GnssConstellationType mapQmiConstellation(uint32_t system, uint16_t rawSvid, int32_t* outSvid) {
     switch (system) {
         case QMI_LOC_SYSTEM_GPS:
             if (rawSvid >= 193 && rawSvid <= 202) {
@@ -332,8 +333,9 @@ void Gnss::configureLocClient() {
     posSignalId_ =
             g_signal_connect(locClient_, "position-report", G_CALLBACK(onPositionReportSignal),
                              this);
-    svSignalId_ =
-            g_signal_connect(locClient_, "gnss-sv-info", G_CALLBACK(onGnssSvInfoSignal), this);
+    // The generated libqmi SV indication omits the signal and channel arrays.
+    svSignalId_ = g_signal_connect(qmiDevice_, QMI_DEVICE_SIGNAL_INDICATION,
+                                   G_CALLBACK(onIndication), this);
     nmeaSignalId_ = g_signal_connect(locClient_, "nmea", G_CALLBACK(onNmeaSignal), this);
     lockSignalId_ =
             g_signal_connect(locClient_, "get-engine-lock", G_CALLBACK(onGetEngineLockSignal),
@@ -471,6 +473,7 @@ void Gnss::startLocSession() {
 }
 
 void Gnss::startLocSessionWith(bool intermediateReports) {
+    usedSvs_.clear();
     if (locClient_ == nullptr) {
         connectModem();
         return;
@@ -535,6 +538,7 @@ void Gnss::onStartReady(GObject* source, GAsyncResult* res, gpointer userData) {
 }
 
 void Gnss::stopLocSession() {
+    usedSvs_.clear();
     if (locClient_ == nullptr || !sessionRunning_) {
         sessionRunning_ = false;
         return;
@@ -633,6 +637,7 @@ void Gnss::onDeleteAssistanceDataReady(GObject* source, GAsyncResult* res, gpoin
 }
 
 void Gnss::disconnectModem() {
+    usedSvs_.clear();
     sessionRunning_ = false;
     eventsRegistered_ = false;
     startFallbackTried_ = false;
@@ -640,7 +645,7 @@ void Gnss::disconnectModem() {
 
     if (locClient_ != nullptr) {
         if (posSignalId_ != 0) g_signal_handler_disconnect(locClient_, posSignalId_);
-        if (svSignalId_ != 0) g_signal_handler_disconnect(locClient_, svSignalId_);
+        if (svSignalId_ != 0) g_signal_handler_disconnect(qmiDevice_, svSignalId_);
         if (nmeaSignalId_ != 0) g_signal_handler_disconnect(locClient_, nmeaSignalId_);
         if (lockSignalId_ != 0) g_signal_handler_disconnect(locClient_, lockSignalId_);
         posSignalId_ = 0;
@@ -687,6 +692,7 @@ void Gnss::handlePositionReport(QmiIndicationLocPositionReportOutput* output) {
         return;
     }
 
+    usedSvs_.clear();
     QmiLocSessionStatus status = QMI_LOC_SESSION_STATUS_GENERAL_FAILURE;
     if (!qmi_indication_loc_position_report_output_get_session_status(output, &status, nullptr)) {
         return;
@@ -780,6 +786,15 @@ void Gnss::handlePositionReport(QmiIndicationLocPositionReportOutput* output) {
     loc.elapsedRealtime.timestampNs = ::android::elapsedRealtimeNano();
     loc.elapsedRealtime.timeUncertaintyNs = 1000000.0;  // 1 ms
 
+    // Searching or tracking a satellite does not mean it contributed to the fix.
+    GArray* used = nullptr;
+    if (qmi_indication_loc_position_report_output_get_satellites_used(output, &used, nullptr) &&
+        used && used->len) {
+        const auto* ids = reinterpret_cast<const guint16*>(used->data);
+        usedSvs_.assign(ids, ids + used->len);
+        usedSvsUntilNs_ = loc.elapsedRealtime.timestampNs + 2LL * minIntervalMs_.load() * 1000000;
+    }
+
     auto cb = getCallback();
     if (cb != nullptr) {
         auto ret = cb->gnssLocationCb(loc);
@@ -789,78 +804,84 @@ void Gnss::handlePositionReport(QmiIndicationLocPositionReportOutput* output) {
     }
 }
 
-void Gnss::onGnssSvInfoSignal(QmiClientLoc* /*client*/, QmiIndicationLocGnssSvInfoOutput* output,
-                              gpointer userData) {
-    static_cast<Gnss*>(userData)->handleGnssSvInfo(output);
+void Gnss::onIndication(QmiDevice*, QmiMessage* message, gpointer userData) {
+    auto* self = static_cast<Gnss*>(userData);
+    if (qmi_message_get_service(message) != QMI_SERVICE_LOC ||
+        qmi_message_get_message_id(message) != 0x0025 || !self->locClient_)
+        return;
+    const auto cid = qmi_message_get_client_id(message);
+    if (cid == QMI_CID_BROADCAST || cid == qmi_client_get_cid(QMI_CLIENT(self->locClient_)))
+        self->handleGnssSvInfo(message);
 }
 
-void Gnss::handleGnssSvInfo(QmiIndicationLocGnssSvInfoOutput* output) {
-    if (output == nullptr || !svStatusActive_.load()) {
+void Gnss::handleGnssSvInfo(QmiMessage* message) {
+    if (!svStatusActive_.load() || !sessionWanted_.load())
         return;
-    }
     auto cb = getCallback();
-    if (cb == nullptr) {
+    if (!cb)
         return;
-    }
 
-    GArray* svArray = nullptr;
-    if (!qmi_indication_loc_gnss_sv_info_output_get_list(output, &svArray, nullptr) ||
-        svArray == nullptr) {
-        return;
-    }
+    auto tlv = [message](guint8 type) {
+        guint16 size = 0;
+        const auto* data = qmi_message_get_raw_tlv(message, type, &size);
+        return loc::List{data, size};
+    };
+    if (::android::elapsedRealtimeNano() >= usedSvsUntilNs_)
+        usedSvs_.clear();
 
+    using Flags = IGnssCallback::GnssSvFlags;
     std::vector<IGnssCallback::GnssSvInfo> svList;
-    svList.reserve(svArray->len);
-
-    for (guint i = 0; i < svArray->len; i++) {
-        const auto& elem =
-                g_array_index(svArray, QmiIndicationLocGnssSvInfoOutputListElement, i);
-        if ((elem.valid_information & QMI_LOC_SATELLITE_VALID_INFORMATION_SYSTEM) == 0 ||
-            (elem.valid_information & QMI_LOC_SATELLITE_VALID_INFORMATION_GNSS_SATELLITE_ID) == 0) {
-            continue;
-        }
-
+    auto append = [&](const loc::Satellite& elem, int64_t hz) {
         IGnssCallback::GnssSvInfo sv{};
-        int32_t mappedSvid = 0;
-        const auto constellation =
-                mapQmiConstellation(elem.system, elem.gnss_satellite_id, &mappedSvid);
-        sv.svid = mappedSvid;
+        const auto constellation = mapQmiConstellation(elem.system, elem.id, &sv.svid);
+        if (constellation == GnssConstellationType::UNKNOWN)
+            return;
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
         sv.constellation = constellation;
+        sv.carrierFrequencyHz = hz;
 #pragma clang diagnostic pop
         GnssSignalType signalType{};
         signalType.constellation = constellation;
+        signalType.carrierFrequencyHz = hz;
         signalType.codeType = GnssSignalType::CODE_TYPE_UNKNOWN;
         sv.signalType = std::move(signalType);
+        if (hz)
+            sv.svFlag |= static_cast<int32_t>(Flags::HAS_CARRIER_FREQUENCY);
+        if ((elem.valid & QMI_LOC_SATELLITE_VALID_INFORMATION_SIGNAL_TO_NOISE_RATIO) &&
+            std::isfinite(elem.cn0) && elem.cn0 > 0) {
+            sv.cN0Dbhz = elem.cn0;
+            sv.basebandCN0DbHz = elem.cn0;
+        }
+        if ((elem.valid & QMI_LOC_SATELLITE_VALID_INFORMATION_ELEVATION) &&
+            std::isfinite(elem.elevation))
+            sv.elevationDegrees = elem.elevation;
+        if ((elem.valid & QMI_LOC_SATELLITE_VALID_INFORMATION_AZIMUTH) &&
+            std::isfinite(elem.azimuth))
+            sv.azimuthDegrees = elem.azimuth;
 
-        if (elem.valid_information & QMI_LOC_SATELLITE_VALID_INFORMATION_SIGNAL_TO_NOISE_RATIO) {
-            sv.cN0Dbhz = std::max(0.0f, elem.signal_to_noise_ratio_bhz);
-            sv.basebandCN0DbHz = sv.cN0Dbhz;
+        // LOC v02 svInfoMask is a bit mask, not an ordinal.
+        if (elem.valid & QMI_LOC_SATELLITE_VALID_INFORMATION_SATELLITE_INFO_MASK) {
+            if (elem.navigation & 1)
+                sv.svFlag |= static_cast<int32_t>(Flags::HAS_EPHEMERIS_DATA);
+            if (elem.navigation & 2)
+                sv.svFlag |= static_cast<int32_t>(Flags::HAS_ALMANAC_DATA);
         }
-        if (elem.valid_information & QMI_LOC_SATELLITE_VALID_INFORMATION_ELEVATION) {
-            sv.elevationDegrees = elem.elevation_degrees;
-        }
-        if (elem.valid_information & QMI_LOC_SATELLITE_VALID_INFORMATION_AZIMUTH) {
-            sv.azimuthDegrees = elem.azimuth_degrees;
-        }
-
-        int32_t flags = static_cast<int32_t>(IGnssCallback::GnssSvFlags::NONE);
-        if (elem.valid_information & QMI_LOC_SATELLITE_VALID_INFORMATION_SATELLITE_INFO_MASK) {
-            if (elem.navigation_data == QMI_LOC_NAVIGATION_DATA_HAS_EPHEMERIS) {
-                flags |= static_cast<int32_t>(IGnssCallback::GnssSvFlags::HAS_EPHEMERIS_DATA);
-            } else if (elem.navigation_data == QMI_LOC_NAVIGATION_DATA_HAS_ALMANAC) {
-                flags |= static_cast<int32_t>(IGnssCallback::GnssSvFlags::HAS_ALMANAC_DATA);
-            }
-        }
-        if ((elem.valid_information & QMI_LOC_SATELLITE_VALID_INFORMATION_PROCESS_STATUS) &&
-            elem.satellite_status == QMI_LOC_SATELLITE_STATUS_TRACKING) {
-            flags |= static_cast<int32_t>(IGnssCallback::GnssSvFlags::USED_IN_FIX);
-        }
-        sv.svFlag = flags;
-
+        // The position report uses one global ID space. SV_INFO can use
+        // constellation-local IDs, e.g. GPS 1 and GLONASS 1 in one report.
+        int32_t globalId = sv.svid;
+        if (constellation == GnssConstellationType::GLONASS)
+            globalId += 64;
+        else if (constellation == GnssConstellationType::BEIDOU)
+            globalId += 200;
+        else if (constellation == GnssConstellationType::GALILEO)
+            globalId += 300;
+        if (std::find(usedSvs_.begin(), usedSvs_.end(), globalId) != usedSvs_.end())
+            sv.svFlag |= static_cast<int32_t>(Flags::USED_IN_FIX);
         svList.push_back(std::move(sv));
-    }
+    };
+    if (!loc::decode(tlv(0x10), tlv(0x11), tlv(0x12), append))
+        return;
 
     auto ret = cb->gnssSvStatusCb(svList);
     if (!ret.isOk()) {
