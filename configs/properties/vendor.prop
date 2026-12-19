@@ -9,6 +9,12 @@ vendor.camera.wait_internal_count=3
 vendor.camera.device.imx555.ae_target_percent=20
 vendor.camera.device.imx616.prefer_rgb=true
 vendor.camera.device.s5k3l6.ae_target_percent=20
+# Main camera first: apps opening the first back camera must get the
+# IMX555, not the HI847 telephoto whose name sorts before it.
+vendor.camera.device.imx555.order=0
+vendor.camera.device.hi847.order=1
+vendor.camera.device.s5k3l6.order=2
+vendor.camera.device.imx616.order=3
 
 # Display
 vendor.hwc.drm.device=/dev/dri/card1

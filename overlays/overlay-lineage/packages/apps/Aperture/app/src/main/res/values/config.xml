@@ -6,16 +6,16 @@
 
 <resources>
     <bool name="config_enableAuxCameras">true</bool>
-    <!-- Camera IDs from the mainline provider: HI847, IMX555, S5K3L6. -->
+    <!-- 0 IMX555, 1 HI847, 2 S5K3L6 -->
     <string-array name="config_intrinsicZoomRatios">
-        <item>0</item> <item>2.9</item>
-        <item>1</item> <item>1.0</item>
+        <item>0</item> <item>1.0</item>
+        <item>1</item> <item>2.9</item>
         <item>2</item> <item>0.5</item>
     </string-array>
     <string-array name="config_additionalVideoConfigurations">
-        <item>0</item> <item>hd|fhd</item> <item>30</item>
-        <item>1</item> <item>sd|hd|fhd</item> <item>30|60|120</item>
-        <item>1</item> <item>uhd</item> <item>30|-60|-120</item>
+        <item>0</item> <item>sd|hd|fhd</item> <item>30|60|120</item>
+        <item>0</item> <item>uhd</item> <item>30|-60|-120</item>
+        <item>1</item> <item>hd|fhd</item> <item>30</item>
         <item>2</item> <item>hd|fhd</item> <item>30</item>
     </string-array>
 </resources>
