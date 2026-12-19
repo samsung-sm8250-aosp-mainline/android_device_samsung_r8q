@@ -5,16 +5,35 @@ vendor.audio.mainline.card.Samsung-Galaxy-S20-FE.bits=16
 vendor.audio.mainline.card.Samsung-Galaxy-S20-FE.rates=48000
 
 # Camera
-vendor.camera.wait_internal_count=3
-vendor.camera.device.imx555.ae_target_percent=20
-vendor.camera.device.imx616.prefer_rgb=true
-vendor.camera.device.s5k3l6.ae_target_percent=20
-# Main camera first: apps opening the first back camera must get the
-# IMX555, not the HI847 telephoto whose name sorts before it.
+vendor.camera.wait_internal_count=4
 vendor.camera.device.imx555.order=0
+vendor.camera.device.imx555.ae_target_percent=20
+vendor.camera.device.imx555.flash_led=white:flash
+vendor.camera.device.imx555.focal_length_mm=5.4
+vendor.camera.device.imx555.aperture=1.8
+vendor.camera.device.imx555.physical_width_mm=7.26
+vendor.camera.device.imx555.physical_height_mm=5.44
 vendor.camera.device.hi847.order=1
+vendor.camera.device.hi847.ae_target_percent=20
+vendor.camera.device.hi847.flash_led=white:flash
+vendor.camera.device.hi847.focal_length_mm=7.2
+vendor.camera.device.hi847.aperture=2.4
+vendor.camera.device.hi847.physical_width_mm=3.26
+vendor.camera.device.hi847.physical_height_mm=2.45
 vendor.camera.device.s5k3l6.order=2
+vendor.camera.device.s5k3l6.ae_target_percent=20
+vendor.camera.device.s5k3l6.flash_led=white:flash
+vendor.camera.device.s5k3l6.focal_length_mm=1.7
+vendor.camera.device.s5k3l6.aperture=2.2
+vendor.camera.device.s5k3l6.physical_width_mm=4.48
+vendor.camera.device.s5k3l6.physical_height_mm=3.36
 vendor.camera.device.imx616.order=3
+vendor.camera.device.imx616.ae_target_percent=20
+vendor.camera.device.imx616.prefer_rgb=true
+vendor.camera.device.imx616.focal_length_mm=3.9
+vendor.camera.device.imx616.aperture=2.2
+vendor.camera.device.imx616.physical_width_mm=5.25
+vendor.camera.device.imx616.physical_height_mm=3.94
 
 # Display
 vendor.hwc.drm.device=/dev/dri/card1
