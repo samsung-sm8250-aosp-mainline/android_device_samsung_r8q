@@ -12,10 +12,19 @@ case "$1" in
         fi
         ;;
     sim_slots)
-        if grep -Eq 'multisim\.config=dsds|simslotcount=2' /mnt/vendor/r8q-sim/factory.prop 2>/dev/null; then
-            setprop vendor.r8q.modem.simslotcount 2
-        else
-            setprop vendor.r8q.modem.simslotcount 1
+        factory=/mnt/vendor/r8q-sim/factory.prop
+        key='^[[:space:]]*([[:alnum:]_-]+\.)*'
+        end='[[:space:]]*(#.*)?$'
+        slots=1
+        if grep -Eq "${key}simslotcount[[:space:]]*=[[:space:]]*2${end}" "$factory" 2>/dev/null; then
+            slots=2
+        elif grep -Eq "${key}simslotcount[[:space:]]*=[[:space:]]*1${end}" "$factory" 2>/dev/null; then
+            slots=1
+        elif grep -Eq "${key}multisim\.config[[:space:]]*=[[:space:]]*dsds${end}" "$factory" 2>/dev/null; then
+            slots=2
+        elif [ "$2" = dsds ] && ! grep -Eq "${key}multisim\.config[[:space:]]*=[[:space:]]*ssss${end}" "$factory" 2>/dev/null; then
+            slots=2
         fi
+        setprop vendor.r8q.modem.simslotcount "$slots"
         ;;
 esac

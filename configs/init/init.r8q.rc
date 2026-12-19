@@ -72,7 +72,7 @@ service vendor.r8q-efs-bt-addr /vendor/bin/init.r8q.efs.sh bt_addr
     oneshot
     disabled
 
-service vendor.r8q-efs-sim-slots /vendor/bin/init.r8q.efs.sh sim_slots
+service vendor.r8q-efs-sim-slots /vendor/bin/init.r8q.efs.sh sim_slots ${persist.radio.multisim.config:-ssss}
     user root
     group root system radio bluetooth
     oneshot
