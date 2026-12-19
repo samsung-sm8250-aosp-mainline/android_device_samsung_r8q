@@ -119,6 +119,7 @@ class Gnss : public BnGnss {
     void configureLocClient();
     void startLocSession();
     void startLocSessionWith(bool intermediateReports);
+    void reportSessionStarted();
     void stopLocSession();
     void sendInjectUtcTime(int64_t timeMs, uint32_t uncertaintyMs);
     void sendInjectPosition(double lat, double lon, float accuracyMeters, int64_t timestampMs);
@@ -140,6 +141,7 @@ class Gnss : public BnGnss {
     static void onQmiDeviceOpenReady(GObject* source, GAsyncResult* res, gpointer userData);
     static void onLocClientAllocated(GObject* source, GAsyncResult* res, gpointer userData);
     static void onRegisterEventsReady(GObject* source, GAsyncResult* res, gpointer userData);
+    static void onHighAccuracyStartReady(GObject* source, GAsyncResult* res, gpointer userData);
     static void onStartReady(GObject* source, GAsyncResult* res, gpointer userData);
     static void onStopReady(GObject* source, GAsyncResult* res, gpointer userData);
     static void onGetEngineLockReady(GObject* source, GAsyncResult* res, gpointer userData);
@@ -171,6 +173,7 @@ class Gnss : public BnGnss {
     std::atomic<bool> sessionWanted_{false};
     std::atomic<bool> svStatusActive_{false};
     std::atomic<bool> nmeaActive_{false};
+    std::atomic<bool> lowPowerMode_{false};
     std::atomic<uint32_t> minIntervalMs_{1000};
     std::atomic<int32_t> positionMode_{static_cast<int32_t>(GnssPositionMode::STANDALONE)};
     std::atomic<int32_t> recurrence_{

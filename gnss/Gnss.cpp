@@ -487,6 +487,35 @@ void Gnss::startLocSessionWith(bool intermediateReports) {
         sendInjectUtcTime(nowMs, 1000);
     }
 
+    const auto intervalMs = std::max<uint32_t>(minIntervalMs_.load(), 1000);
+    const auto recurrenceType =
+            (static_cast<GnssPositionRecurrence>(recurrence_.load()) ==
+             GnssPositionRecurrence::RECURRENCE_SINGLE)
+                    ? QMI_LOC_FIX_RECURRENCE_TYPE_REQUEST_SINGLE_FIX
+                    : QMI_LOC_FIX_RECURRENCE_TYPE_REQUEST_PERIODIC_FIXES;
+
+    // The generated libqmi START request omits horizontal accuracy (default LOW).
+    // Keep that path for low-power requests and the standalone retry.
+    if (intermediateReports && !lowPowerMode_.load() && !startFallbackTried_) {
+        QmiClient* client = QMI_CLIENT(locClient_);
+        g_autoptr(QmiMessage) request = qmi_message_new(
+                QMI_SERVICE_LOC, qmi_client_get_cid(client),
+                qmi_client_get_next_transaction_id(client), 0x0022);
+        auto add32 = [&](guint8 type, guint32 value) {
+            const guint32 le = GUINT32_TO_LE(value);
+            return qmi_message_add_raw_tlv(request, type, reinterpret_cast<const guint8*>(&le),
+                                           sizeof(le), nullptr);
+        };
+        constexpr guint32 kAccuracyHigh = 3;
+        if (request && qmi_message_add_raw_tlv(request, 0x01, &kLocSessionId, 1, nullptr) &&
+            add32(0x10, recurrenceType) && add32(0x11, kAccuracyHigh) &&
+            add32(0x12, QMI_LOC_INTERMEDIATE_REPORT_STATE_ENABLE) && add32(0x13, intervalMs)) {
+            qmi_device_command_full(qmiDevice_, request, nullptr, kQmiTimeoutSec, nullptr,
+                                    onHighAccuracyStartReady, this);
+            return;
+        }
+    }
+
     g_autoptr(QmiMessageLocStartInput) input = qmi_message_loc_start_input_new();
     qmi_message_loc_start_input_set_session_id(input, kLocSessionId, nullptr);
     qmi_message_loc_start_input_set_intermediate_report_state(
@@ -494,19 +523,39 @@ void Gnss::startLocSessionWith(bool intermediateReports) {
             intermediateReports ? QMI_LOC_INTERMEDIATE_REPORT_STATE_ENABLE
                                 : QMI_LOC_INTERMEDIATE_REPORT_STATE_DISABLE,
             nullptr);
-
-    uint32_t intervalMs = std::max<uint32_t>(minIntervalMs_.load(), 1000);
     qmi_message_loc_start_input_set_minimum_interval_between_position_reports(input, intervalMs,
                                                                               nullptr);
-
-    QmiLocFixRecurrenceType recurrenceType =
-            (static_cast<GnssPositionRecurrence>(recurrence_.load()) ==
-             GnssPositionRecurrence::RECURRENCE_SINGLE)
-                    ? QMI_LOC_FIX_RECURRENCE_TYPE_REQUEST_SINGLE_FIX
-                    : QMI_LOC_FIX_RECURRENCE_TYPE_REQUEST_PERIODIC_FIXES;
     qmi_message_loc_start_input_set_fix_recurrence_type(input, recurrenceType, nullptr);
 
     qmi_client_loc_start(locClient_, input, kQmiTimeoutSec, nullptr, onStartReady, this);
+}
+
+void Gnss::onHighAccuracyStartReady(GObject* source, GAsyncResult* res, gpointer userData) {
+    auto* self = static_cast<Gnss*>(userData);
+    g_autoptr(GError) error = nullptr;
+    g_autoptr(QmiMessage) response =
+            qmi_device_command_full_finish(QMI_DEVICE(source), res, &error);
+    if (QMI_DEVICE(source) != self->qmiDevice_ || !self->locClient_)
+        return;
+    guint16 size = 0;
+    const auto* result = response ? qmi_message_get_raw_tlv(response, 0x02, &size) : nullptr;
+    if (!result || size != 4) {
+        LOG(ERROR) << "LOC START failed: " << (error ? error->message : "invalid response");
+        return;
+    }
+    if (result[0] || result[1]) {
+        // Retry only after an explicit rejection. A timeout may leave a live session.
+        LOG(WARNING) << "LOC rejected high accuracy: " << (result[2] | (result[3] << 8));
+        if (self->sessionWanted_.load() && !self->startFallbackTried_) {
+            self->startFallbackTried_ = true;
+            self->positionMode_.store(static_cast<int32_t>(GnssPositionMode::STANDALONE));
+            self->sendSetEngineLockNone();
+            self->sendSetOperationMode();
+            self->startLocSessionWith(false);
+        }
+        return;
+    }
+    self->reportSessionStarted();
 }
 
 void Gnss::onStartReady(GObject* source, GAsyncResult* res, gpointer userData) {
@@ -529,11 +578,19 @@ void Gnss::onStartReady(GObject* source, GAsyncResult* res, gpointer userData) {
         LOG(ERROR) << "QMI LOC start failed: " << (error ? error->message : "unknown");
         return;
     }
-    const bool wasRunning = self->sessionRunning_;
-    self->sessionRunning_ = true;
+    self->reportSessionStarted();
+}
+
+void Gnss::reportSessionStarted() {
+    const bool wasRunning = sessionRunning_;
+    sessionRunning_ = true;
+    if (!sessionWanted_.load()) {
+        stopLocSession();
+        return;
+    }
     LOG(INFO) << "QMI LOC session started";
     if (!wasRunning) {
-        self->reportStatus(IGnssCallback::GnssStatusValue::SESSION_BEGIN);
+        reportStatus(IGnssCallback::GnssStatusValue::SESSION_BEGIN);
     }
 }
 
@@ -1023,6 +1080,7 @@ ndk::ScopedAStatus Gnss::deleteAidingData(GnssAidingData /*aidingDataFlags*/) {
 }
 
 ndk::ScopedAStatus Gnss::setPositionMode(const PositionModeOptions& options) {
+    lowPowerMode_.store(options.lowPowerMode);
     positionMode_.store(static_cast<int32_t>(options.mode));
     recurrence_.store(static_cast<int32_t>(options.recurrence));
     minIntervalMs_.store(static_cast<uint32_t>(std::max<int32_t>(options.minIntervalMs, 1000)));
