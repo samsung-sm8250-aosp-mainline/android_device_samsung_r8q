@@ -115,6 +115,7 @@ Gnss::Gnss()
       powerIndication_(ndk::SharedRefBase::make<GnssPowerIndication>()) {
     mainContext_ = g_main_context_new();
     mainLoop_ = g_main_loop_new(mainContext_, FALSE);
+    psds_ = ndk::SharedRefBase::make<GnssPsds>(mainContext_);
     workerThread_ = std::thread(&Gnss::workerMain, this);
 }
 
@@ -336,6 +337,11 @@ void Gnss::configureLocClient() {
     // The generated libqmi SV indication omits the signal and channel arrays.
     svSignalId_ = g_signal_connect(qmiDevice_, QMI_DEVICE_SIGNAL_INDICATION,
                                    G_CALLBACK(onIndication), this);
+    xtraSignalId_ = g_signal_connect(
+            locClient_, "inject-xtra-data",
+            G_CALLBACK(+[](QmiClientLoc*, QmiIndicationLocInjectXtraDataOutput* output,
+                           gpointer data) { static_cast<GnssPsds*>(data)->acknowledge(output); }),
+            psds_.get());
     nmeaSignalId_ = g_signal_connect(locClient_, "nmea", G_CALLBACK(onNmeaSignal), this);
     lockSignalId_ =
             g_signal_connect(locClient_, "get-engine-lock", G_CALLBACK(onGetEngineLockSignal),
@@ -358,6 +364,7 @@ void Gnss::configureLocClient() {
     QmiLocEventRegistrationFlag mask = static_cast<QmiLocEventRegistrationFlag>(
             QMI_LOC_EVENT_REGISTRATION_FLAG_POSITION_REPORT |
             QMI_LOC_EVENT_REGISTRATION_FLAG_GNSS_SATELLITE_INFO |
+            QMI_LOC_EVENT_REGISTRATION_FLAG_INJECT_PREDICTED_ORBITS_REQUEST |
             QMI_LOC_EVENT_REGISTRATION_FLAG_NMEA);
     qmi_message_loc_register_events_input_set_event_registration_mask(reInput, mask, nullptr);
     qmi_client_loc_register_events(locClient_, reInput, kQmiTimeoutSec, nullptr,
@@ -428,6 +435,7 @@ void Gnss::onRegisterEventsReady(GObject* source, GAsyncResult* res, gpointer us
     }
 
     self->eventsRegistered_ = true;
+    self->psds_->setClient(self->locClient_);
     LOG(INFO) << "QMI LOC events registered";
     self->sendSetOperationMode();
     if (self->sessionWanted_.load()) {
@@ -700,7 +708,10 @@ void Gnss::disconnectModem() {
     startFallbackTried_ = false;
     connecting_ = false;
 
+    psds_->setClient(nullptr);
     if (locClient_ != nullptr) {
+        if (xtraSignalId_ != 0) g_signal_handler_disconnect(locClient_, xtraSignalId_);
+        xtraSignalId_ = 0;
         if (posSignalId_ != 0) g_signal_handler_disconnect(locClient_, posSignalId_);
         if (svSignalId_ != 0) g_signal_handler_disconnect(qmiDevice_, svSignalId_);
         if (nmeaSignalId_ != 0) g_signal_handler_disconnect(locClient_, nmeaSignalId_);
@@ -863,12 +874,16 @@ void Gnss::handlePositionReport(QmiIndicationLocPositionReportOutput* output) {
 
 void Gnss::onIndication(QmiDevice*, QmiMessage* message, gpointer userData) {
     auto* self = static_cast<Gnss*>(userData);
-    if (qmi_message_get_service(message) != QMI_SERVICE_LOC ||
-        qmi_message_get_message_id(message) != 0x0025 || !self->locClient_)
+    if (qmi_message_get_service(message) != QMI_SERVICE_LOC || !self->locClient_)
         return;
     const auto cid = qmi_message_get_client_id(message);
-    if (cid == QMI_CID_BROADCAST || cid == qmi_client_get_cid(QMI_CLIENT(self->locClient_)))
+    if (cid != QMI_CID_BROADCAST && cid != qmi_client_get_cid(QMI_CLIENT(self->locClient_)))
+        return;
+    const auto id = qmi_message_get_message_id(message);
+    if (id == 0x0025)
         self->handleGnssSvInfo(message);
+    else if (id == 0x0029)
+        self->psds_->requestDownload();
 }
 
 void Gnss::handleGnssSvInfo(QmiMessage* message) {
@@ -1118,8 +1133,8 @@ ndk::ScopedAStatus Gnss::stopNmea() {
 }
 
 ndk::ScopedAStatus Gnss::getExtensionPsds(std::shared_ptr<IGnssPsds>* out) {
-    *out = nullptr;
-    return ndk::ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
+    *out = psds_;
+    return ndk::ScopedAStatus::ok();
 }
 
 ndk::ScopedAStatus Gnss::getExtensionGnssConfiguration(std::shared_ptr<IGnssConfiguration>* out) {

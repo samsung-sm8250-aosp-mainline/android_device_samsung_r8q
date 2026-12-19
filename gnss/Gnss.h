@@ -14,6 +14,8 @@
 #include <libqmi-glib.h>
 #include <libqrtr-glib.h>
 
+#include "GnssPsds.h"
+
 #include <atomic>
 #include <cstdint>
 #include <memory>
@@ -169,6 +171,7 @@ class Gnss : public BnGnss {
     std::shared_ptr<GnssConfiguration> configuration_;
     std::shared_ptr<GnssMeasurementInterface> measurement_;
     std::shared_ptr<GnssPowerIndication> powerIndication_;
+    std::shared_ptr<GnssPsds> psds_;
 
     std::atomic<bool> sessionWanted_{false};
     std::atomic<bool> svStatusActive_{false};
@@ -191,6 +194,7 @@ class Gnss : public BnGnss {
     bool startFallbackTried_ = false;
     guint reconnectSourceId_ = 0;
     gulong posSignalId_ = 0;
+    gulong xtraSignalId_ = 0;
     gulong svSignalId_ = 0;
     std::vector<guint16> usedSvs_;
     int64_t usedSvsUntilNs_ = 0;
