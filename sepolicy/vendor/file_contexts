@@ -6,9 +6,11 @@
 /dev/block/platform/soc@0/1d84000\.ufshc/by-name/super		u:object_r:super_block_device:s0
 
 # Data
+/data/vendor/biometrics(/.*)?						u:object_r:vendor_r8q_biometrics_data_file:s0
 /data/vendor/sdx55_tftp(/.*)?						u:object_r:sdx55_tftp_data_file:s0
 
 # Devices
+/dev/goodix_fp							u:object_r:vendor_goodix_fp_device:s0
 /dev/mhi[0-9]+_(SAHARA|EFS)						u:object_r:mhi_uci_device:s0
 /dev/nxp-nci								u:object_r:nfc_device:s0
 /dev/s3fwrn5-nci							u:object_r:nfc_device:s0
@@ -21,6 +23,7 @@
 /(vendor|system/vendor)/bin/init\.r8q\.dp_reprobe\.sh			u:object_r:vendor_r8q_init_sh_exec:s0
 /(vendor|system/vendor)/bin/init\.r8q\.efs\.sh				u:object_r:vendor_r8q_init_sh_exec:s0
 /(vendor|system/vendor)/bin/init\.r8q\.sensors\.sh			u:object_r:vendor_r8q_init_sh_exec:s0
+/(vendor|system/vendor)/bin/hw/android\.hardware\.biometrics\.fingerprint-service\.samsung    u:object_r:hal_fingerprint_default_exec:s0
 /(vendor|system/vendor)/bin/ModemManager				u:object_r:modemmanager_exec:s0
 /(vendor|system/vendor)/bin/qmi-proxy					u:object_r:vendor_qmi_proxy_exec:s0
 /(vendor|system/vendor)/bin/sdx55_sahara				u:object_r:sdx55_sahara_exec:s0

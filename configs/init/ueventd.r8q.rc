@@ -9,6 +9,7 @@ modalias_handling enabled
 /sys/class/leds/white:flash flash_strobe  0660 system camera
 /sys/class/leds/white:flash flash_timeout 0660 system camera
 
+/dev/goodix_fp            0660   system     system
 /dev/mhi*                 0660   root       radio
 /dev/wwan*                0660   root       radio
 /dev/s3fwrn5-nci          0660   nfc        nfc
