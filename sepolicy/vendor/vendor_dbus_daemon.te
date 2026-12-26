@@ -2,7 +2,7 @@ allow vendor_dbus_daemon self:capability { setgid setuid };
 allow vendor_dbus_daemon vendor_configs_file:dir r_dir_perms;
 allow vendor_dbus_daemon vendor_configs_file:file r_file_perms;
 
-r_dir_file(vendor_dbus_daemon, hal_radio_default)
-r_dir_file(vendor_dbus_daemon, modemmanager)
+r_dir_file(vendor_dbus_daemon, rild)
+r_dir_file(vendor_dbus_daemon, vendor_modemmanager)
 
 dontaudit vendor_dbus_daemon self:capability sys_ptrace;

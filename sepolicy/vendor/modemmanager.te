@@ -1,22 +1,13 @@
-type modemmanager, domain;
-type modemmanager_exec, exec_type, vendor_file_type, file_type;
+net_domain(vendor_modemmanager)
 
-init_daemon_domain(modemmanager)
-net_domain(modemmanager)
-
-allow modemmanager device:dir r_dir_perms;
-allow modemmanager self:capability { net_admin net_raw };
-allow modemmanager self:netlink_kobject_uevent_socket create_socket_perms_no_ioctl;
-allow modemmanager self:qipcrtr_socket create_socket_perms_no_ioctl;
+allow vendor_modemmanager device:dir r_dir_perms;
+allow vendor_modemmanager self:capability { net_admin net_raw };
+allow vendor_modemmanager self:qipcrtr_socket create_socket_perms_no_ioctl;
 # Create and remove QMAP links, and reset the parent before QMI negotiation.
-allowxperm modemmanager self:netlink_route_socket nlmsg { 0x10 0x11 0x13 };
-allow modemmanager sysfs:dir r_dir_perms;
-allow modemmanager sysfs_net:dir r_dir_perms;
-allow modemmanager sysfs_net:file rw_file_perms;
-allow modemmanager vendor_dbus_daemon:unix_stream_socket connectto;
-allow modemmanager vendor_dbus_data_file:dir search;
-allow modemmanager vendor_dbus_data_file:sock_file write;
-allow modemmanager vendor_qmi_proxy_exec:file { execute_no_trans rx_file_perms };
-allow modemmanager wwan_device:chr_file rw_file_perms;
+allowxperm vendor_modemmanager self:netlink_route_socket nlmsg { 0x10 0x11 0x13 };
+allow vendor_modemmanager sysfs:dir r_dir_perms;
+allow vendor_modemmanager sysfs_net:dir r_dir_perms;
+allow vendor_modemmanager sysfs_net:file rw_file_perms;
+allow vendor_modemmanager vendor_qmi_proxy_exec:file { execute_no_trans rx_file_perms };
 
-r_dir_file(modemmanager, vendor_sysfs_pcie)
+r_dir_file(vendor_modemmanager, vendor_sysfs_pcie)
