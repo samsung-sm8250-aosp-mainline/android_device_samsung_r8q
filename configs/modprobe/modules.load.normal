@@ -77,6 +77,8 @@ snd-usb-audio
 # Sensors (SLPI FastRPC)
 fastrpc
 
+goodix-gw9558
+
 # NFC (Samsung S3NRN4V / NXP PN547/SN100)
 nxp-nci_i2c
 s3fwrn5_i2c
