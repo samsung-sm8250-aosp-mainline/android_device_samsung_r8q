@@ -1,5 +1,10 @@
+on post-fs-data
+    mkdir /data/vendor/biometrics 0700 system system
+    mkdir /data/vendor/biometrics/fp 0700 system system
+
 service vendor.fingerprint-default /vendor/bin/hw/android.hardware.biometrics.fingerprint-service.samsung
     class late_start
     user system
-    group system input uhid
-    shutdown critical
+    group system
+    disabled
+    oneshot
