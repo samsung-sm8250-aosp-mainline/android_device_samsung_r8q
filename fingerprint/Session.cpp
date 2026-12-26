@@ -11,12 +11,13 @@
 
 #include <fingerprint.sysprop.h>
 
+#include <android-base/file.h>
 #include <android-base/logging.h>
 
 #include <dirent.h>
 #include <endian.h>
-#include <fcntl.h>
-#include <poll.h>
+#include <cerrno>
+#include <sys/stat.h>
 #include <unistd.h>
 #include <thread>
 
@@ -31,41 +32,13 @@ namespace fingerprint {
 
 namespace {
 
-constexpr int kMaskBrightnessTimeoutMs = 100;
-
-bool isMaskBrightnessOn(int fd) {
-    char buf[16] = {};
-
-    if (pread(fd, buf, sizeof(buf) - 1, 0) <= 0) {
+bool setIllumination(bool enable) {
+    constexpr char path[] = "/sys/class/backlight/ae94000.dsi.0/local_hbm_mode";
+    if (!::android::base::WriteStringToFile(enable ? "1" : "0", path)) {
+        PLOG(ERROR) << "Cannot set fingerprint illumination";
         return false;
     }
-
-    return atoi(buf) > 0;
-}
-
-// The sensor captures as soon as it gets the touch event, so wait for the panel
-// to report finger mask brightness, otherwise the first image is too dark.
-void waitForMaskBrightness() {
-    auto path = FingerprintHalProperties::mask_brightness_path();
-    if (!path.has_value()) {
-        return;
-    }
-
-    int fd = open(path->c_str(), O_RDONLY);
-    if (fd < 0) {
-        PLOG(ERROR) << "Failed to open " << *path;
-        return;
-    }
-
-    if (!isMaskBrightnessOn(fd)) {
-        struct pollfd pfd = {.fd = fd, .events = POLLPRI | POLLERR};
-
-        if (poll(&pfd, 1, kMaskBrightnessTimeoutMs) <= 0) {
-            LOG(WARNING) << "Timed out waiting for finger mask brightness";
-        }
-    }
-
-    close(fd);
+    return true;
 }
 
 }  // namespace
@@ -81,11 +54,18 @@ void onClientDeath(void* cookie) {
 Session::Session(LegacyHAL hal, int userId, std::shared_ptr<ISessionCallback> cb,
                  LockoutTracker lockoutTracker)
     : mHal(hal), mLockoutTracker(lockoutTracker), mUserId(userId), mCb(cb) {
-    mDeathRecipient = AIBinder_DeathRecipient_new(onClientDeath);
-
     char filename[64];
     snprintf(filename, sizeof(filename), FINGERPRINT_DATA_DIR, userId);
-    mHal.ss_fingerprint_set_active_group(userId, filename);
+    if (mkdir(filename, 0700) != 0 && errno != EEXIST) {
+        PLOG(ERROR) << "Cannot create the fingerprint directory";
+        mClosed = true;
+        return;
+    }
+    if (mHal.ss_fingerprint_set_active_group(userId, filename) != 0) {
+        mClosed = true;
+        return;
+    }
+    mDeathRecipient = AIBinder_DeathRecipient_new(onClientDeath);
 }
 
 ndk::ScopedAStatus Session::generateChallenge() {
@@ -130,7 +110,7 @@ ndk::ScopedAStatus Session::enroll(const HardwareAuthToken& hat,
         }
     }
 
-    *out = SharedRefBase::make<CancellationSignal>(this);
+    *out = SharedRefBase::make<CancellationSignal>(ref<Session>());
     return ndk::ScopedAStatus::ok();
 }
 
@@ -144,7 +124,7 @@ ndk::ScopedAStatus Session::authenticate(int64_t operationId,
         mCb->onError(Error::UNABLE_TO_PROCESS, error);
     }
 
-    *out = SharedRefBase::make<CancellationSignal>(this);
+    *out = SharedRefBase::make<CancellationSignal>(ref<Session>());
     return ndk::ScopedAStatus::ok();
 }
 
@@ -154,7 +134,7 @@ ndk::ScopedAStatus Session::detectInteraction(std::shared_ptr<ICancellationSigna
     LOG(DEBUG) << "Detect interaction is not supported";
     mCb->onError(Error::UNABLE_TO_PROCESS, 0 /* vendorCode */);
 
-    *out = SharedRefBase::make<CancellationSignal>(this);
+    *out = SharedRefBase::make<CancellationSignal>(ref<Session>());
     return ndk::ScopedAStatus::ok();
 }
 
@@ -233,7 +213,8 @@ ndk::ScopedAStatus Session::resetLockout(const HardwareAuthToken& /*hat*/) {
 
 ndk::ScopedAStatus Session::close() {
     LOG(INFO) << "close";
-    mClosed = true;
+    if (mClosed.exchange(true)) return ndk::ScopedAStatus::ok();
+    endTouch();
     mCb->onSessionClosed();
     AIBinder_DeathRecipient_delete(mDeathRecipient);
     return ndk::ScopedAStatus::ok();
@@ -241,33 +222,45 @@ ndk::ScopedAStatus Session::close() {
 
 ndk::ScopedAStatus Session::onPointerDown(int32_t /*pointerId*/, int32_t /*x*/, int32_t /*y*/,
                                           float /*minor*/, float /*major*/) {
-    LOG(INFO) << "onPointerDown";
-
-    if (FingerprintHalProperties::request_touch_event().value_or(false)) {
-        waitForMaskBrightness();
-        mHal.request(SEM_REQUEST_TOUCH_EVENT, 2);
+    if (mClosed || mTouchActive || checkSensorLockout()) {
+        return ndk::ScopedAStatus::ok();
     }
-    checkSensorLockout();
+    mAwaitingUi = true;
     mCb->onAcquired(AcquiredInfo::START, 0);
-
     return ndk::ScopedAStatus::ok();
 }
 
-ndk::ScopedAStatus Session::onPointerUp(int32_t /*pointerId*/) {
-    LOG(INFO) << "onPointerUp";
-
-    if (FingerprintHalProperties::request_touch_event().value_or(false)) {
+void Session::endTouch() {
+    mAwaitingUi = false;
+    if (mTouchActive.exchange(false)) {
         mHal.request(SEM_REQUEST_TOUCH_EVENT, 1);
+        setIllumination(false);
     }
+}
 
+ndk::ScopedAStatus Session::onPointerUp(int32_t /*pointerId*/) {
+    endTouch();
     return ndk::ScopedAStatus::ok();
 }
 
 ndk::ScopedAStatus Session::onUiReady() {
-    LOG(INFO) << "onUiReady";
-
-    // TODO: stub
-
+    if (!mAwaitingUi || mClosed) {
+        return ndk::ScopedAStatus::ok();
+    }
+    if (!setIllumination(true)) {
+        mAwaitingUi = false;
+        return ndk::ScopedAStatus::fromServiceSpecificError(EIO);
+    }
+    std::this_thread::sleep_for(120ms);
+    if (!mAwaitingUi.exchange(false) || mClosed) {
+        setIllumination(false);
+        return ndk::ScopedAStatus::ok();
+    }
+    mTouchActive = true;
+    if (mHal.request(SEM_REQUEST_TOUCH_EVENT, 2) < 0) {
+        endTouch();
+        return ndk::ScopedAStatus::fromServiceSpecificError(EIO);
+    }
     return ndk::ScopedAStatus::ok();
 }
 
@@ -309,8 +302,8 @@ ndk::ScopedAStatus Session::onContextChanged(const OperationContext& context) {
     return ndk::ScopedAStatus::ok();
 }
 
-ndk::ScopedAStatus Session::onPointerCancelWithContext(const PointerContext& /*context*/) {
-    return ndk::ScopedAStatus::ok();
+ndk::ScopedAStatus Session::onPointerCancelWithContext(const PointerContext& context) {
+    return onPointerUp(context.pointerId);
 }
 
 ndk::ScopedAStatus Session::setIgnoreDisplayTouches(bool /*shouldIgnore*/) {
@@ -318,6 +311,7 @@ ndk::ScopedAStatus Session::setIgnoreDisplayTouches(bool /*shouldIgnore*/) {
 }
 
 ndk::ScopedAStatus Session::cancel() {
+    endTouch();
     int32_t ret = mHal.ss_fingerprint_cancel();
 
     if (ret == 0) {
@@ -442,6 +436,11 @@ void Session::lockoutTimerExpired() {
 }
 
 void Session::notify(const fingerprint_msg_t* msg) {
+    if (msg->type == FINGERPRINT_ERROR || msg->type == FINGERPRINT_AUTHENTICATED ||
+        msg->type == FINGERPRINT_TEMPLATE_ENROLLING) {
+        mAwaitingUi = false;
+        setIllumination(false);
+    }
     switch (msg->type) {
         case FINGERPRINT_ERROR: {
             int32_t vendorCode = 0;

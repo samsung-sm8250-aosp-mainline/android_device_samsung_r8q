@@ -9,6 +9,7 @@
 #include <aidl/android/hardware/biometrics/fingerprint/BnSession.h>
 #include <aidl/android/hardware/biometrics/fingerprint/ISessionCallback.h>
 
+#include <atomic>
 #include <hardware/fingerprint.h>
 
 #include "LegacyHAL.h"
@@ -73,7 +74,10 @@ class Session : public BnSession {
   private:
     LegacyHAL mHal;
     LockoutTracker mLockoutTracker;
-    bool mClosed = false;
+    std::atomic_bool mClosed{false};
+    std::atomic_bool mAwaitingUi{false};
+    std::atomic_bool mTouchActive{false};
+    void endTouch();
     bool mCaptureReady = false;
 
     Error VendorErrorFilter(int32_t error, int32_t* vendorCode);
@@ -96,7 +100,7 @@ class Session : public BnSession {
     std::shared_ptr<ISessionCallback> mCb;
 
     // Binder death handler.
-    AIBinder_DeathRecipient* mDeathRecipient;
+    AIBinder_DeathRecipient* mDeathRecipient = nullptr;
 
     DisplayState mDisplayState;
 };

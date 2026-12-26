@@ -50,15 +50,6 @@ prop {
     api_name: "force_calibrate"
 }
 
-# send touch events to HAL
-prop {
-    prop_name: "ro.vendor.fingerprint.request_touch_event"
-    type: Boolean
-    scope: Internal
-    access: Readonly
-    api_name: "request_touch_event"
-}
-
 # uses percentage samples
 prop {
     prop_name: "ro.vendor.fingerprint.uses_percentage_samples"
@@ -84,13 +75,4 @@ prop {
     scope: Internal
     access: Readonly
     api_name: "screen_off_press_delay"
-}
-
-# sysfs node notified once the panel has enabled finger mask brightness, waited on before touch events
-prop {
-    prop_name: "ro.vendor.fingerprint.mask_brightness_path"
-    type: String
-    scope: Internal
-    access: Readonly
-    api_name: "mask_brightness_path"
 }
