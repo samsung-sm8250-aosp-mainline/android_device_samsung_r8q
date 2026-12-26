@@ -73,7 +73,8 @@ TARGET_KERNEL_CONFIG_EXT := \
 BOARD_VENDOR_KERNEL_MODULES_LOAD := \
     $(strip $(shell cat $(DEVICE_PATH)/configs/modprobe/modules.load.basic)) \
     $(strip $(shell cat $(DEVICE_PATH)/configs/modprobe/modules.load.drm)) \
-    $(strip $(shell cat $(DEVICE_PATH)/configs/modprobe/modules.load.touchscreen))
+    $(strip $(shell cat $(DEVICE_PATH)/configs/modprobe/modules.load.touchscreen)) \
+    qcom-wdt.ko
 
 BOARD_RECOVERY_RAMDISK_KERNEL_MODULES_LOAD := \
     $(BOARD_VENDOR_KERNEL_MODULES_LOAD)
