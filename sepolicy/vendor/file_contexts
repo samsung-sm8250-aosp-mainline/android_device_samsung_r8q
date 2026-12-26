@@ -10,6 +10,7 @@
 /data/vendor/sdx55_tftp(/.*)?						u:object_r:sdx55_tftp_data_file:s0
 
 # Devices
+/dev/dma_heap/default_cma_region					u:object_r:vendor_cma_heap_device:s0
 /dev/goodix_fp							u:object_r:vendor_goodix_fp_device:s0
 /dev/mhi[0-9]+_(SAHARA|EFS)						u:object_r:mhi_uci_device:s0
 /dev/nxp-nci								u:object_r:nfc_device:s0
