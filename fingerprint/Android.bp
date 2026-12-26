@@ -35,3 +35,11 @@ sysprop_library {
     property_owner: "Vendor",
     vendor: true,
 }
+
+cc_library_shared {
+    name: "libion_r8q_fingerprint",
+    vendor: true,
+    compile_multilib: "64",
+    srcs: ["ion.c"],
+    cflags: ["-Wall", "-Werror"],
+}
