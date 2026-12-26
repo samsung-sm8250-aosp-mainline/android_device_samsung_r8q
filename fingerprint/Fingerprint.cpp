@@ -13,6 +13,7 @@
 #include <android-base/parseint.h>
 #include <android-base/strings.h>
 
+#include <cstring>
 #include <fcntl.h>
 #include <linux/uinput.h>
 
@@ -45,7 +46,9 @@ Fingerprint::Fingerprint() {
     sInstance = this;  // keep track of the most recent instance
     if (!mHal.openHal(Fingerprint::notify)) {
         LOG(ERROR) << "Can't open HAL module";
+        return;
     }
+    mAvailable = true;
 
     std::string sensorTypeProp = FingerprintHalProperties::type().value_or("");
     if (sensorTypeProp == "" || sensorTypeProp == "default" || sensorTypeProp == "rear")
@@ -148,22 +151,33 @@ ndk::ScopedAStatus Fingerprint::getSensorProps(std::vector<SensorProps>* out) {
 ndk::ScopedAStatus Fingerprint::createSession(int32_t /*sensorId*/, int32_t userId,
                                               const std::shared_ptr<ISessionCallback>& cb,
                                               std::shared_ptr<ISession>* out) {
-    CHECK(mSession == nullptr || mSession->isClosed()) << "Open session already exists!";
+    if (mSession && !mSession->isClosed()) {
+        return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
+    }
 
     mSession = SharedRefBase::make<Session>(mHal, userId, cb, mLockoutTracker);
+    if (mSession->isClosed()) {
+        return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
+    }
+    if (mSession->linkToDeath(cb->asBinder().get()) != STATUS_OK) {
+        mSession->close();
+        return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
+    }
     *out = mSession;
-
-    mSession->linkToDeath(cb->asBinder().get());
 
     return ndk::ScopedAStatus::ok();
 }
 
 void Fingerprint::notify(const fingerprint_msg_t* msg) {
     Fingerprint* thisPtr = sInstance;
-    if (msg->type == FINGERPRINT_ACQUIRED &&
-        msg->data.acquired.acquired_info > SEM_FINGERPRINT_EVENT_BASE) {
-        thisPtr->handleEvent(msg->data.acquired.acquired_info);
-        return;
+    if (msg->type == FINGERPRINT_ACQUIRED) {
+        int32_t event;
+        static_assert(sizeof(event) == sizeof(msg->data.acquired.acquired_info));
+        std::memcpy(&event, &msg->data.acquired.acquired_info, sizeof(event));
+        if (event > SEM_FINGERPRINT_EVENT_BASE) {
+            thisPtr->handleEvent(event);
+            return;
+        }
     }
 
     if (thisPtr->mSession == nullptr || thisPtr->mSession->isClosed()) {

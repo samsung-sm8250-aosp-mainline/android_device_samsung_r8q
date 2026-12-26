@@ -25,6 +25,7 @@ namespace fingerprint {
 class Fingerprint : public BnFingerprint {
   public:
     Fingerprint();
+    bool isAvailable() const { return mAvailable; }
     ndk::ScopedAStatus getSensorProps(std::vector<SensorProps>* _aidl_return) override;
     ndk::ScopedAStatus createSession(int32_t sensorId, int32_t userId,
                                      const std::shared_ptr<ISessionCallback>& cb,
@@ -35,7 +36,8 @@ class Fingerprint : public BnFingerprint {
             const fingerprint_msg_t* msg); /* Static callback for legacy HAL implementation */
     void handleEvent(int eventCode);
 
-    LegacyHAL mHal;
+    bool mAvailable = false;
+    LegacyHAL mHal{};
     LockoutTracker mLockoutTracker;
     FingerprintSensorType mSensorType;
     int mMaxEnrollmentsPerUser;

@@ -16,6 +16,10 @@ int main() {
     ABinderProcess_setThreadPoolMaxThreadCount(0);
     std::shared_ptr<Fingerprint> fingerprint = ndk::SharedRefBase::make<Fingerprint>();
 
+    if (!fingerprint->isAvailable()) {
+        return EXIT_FAILURE;
+    }
+
     const std::string instance = std::string() + Fingerprint::descriptor + "/default";
     binder_status_t status =
             AServiceManager_addService(fingerprint->asBinder().get(), instance.c_str());
