@@ -6,7 +6,6 @@
 /dev/block/platform/soc@0/1d84000\.ufshc/by-name/super		u:object_r:super_block_device:s0
 
 # Data
-/data/vendor/dbus(/.*)?							u:object_r:vendor_dbus_data_file:s0
 /data/vendor/sdx55_tftp(/.*)?						u:object_r:sdx55_tftp_data_file:s0
 
 # Devices
@@ -19,7 +18,6 @@
 /(vendor|system/vendor)/bin/hw/android\.hardware\.gnss-service\.qmi	u:object_r:hal_gnss_default_exec:s0
 /(vendor|system/vendor)/bin/hw/android\.hardware\.mm-radio-service	u:object_r:hal_radio_default_exec:s0
 /(vendor|system/vendor)/bin/hw/android\.hardware\.nfc-service\.s3fwrn5	u:object_r:hal_nfc_default_exec:s0
-/(vendor|system/vendor)/bin/dbus-daemon					u:object_r:vendor_dbus_daemon_exec:s0
 /(vendor|system/vendor)/bin/init\.r8q\.dp_reprobe\.sh			u:object_r:vendor_r8q_init_sh_exec:s0
 /(vendor|system/vendor)/bin/init\.r8q\.efs\.sh				u:object_r:vendor_r8q_init_sh_exec:s0
 /(vendor|system/vendor)/bin/init\.r8q\.sensors\.sh			u:object_r:vendor_r8q_init_sh_exec:s0
