@@ -46,6 +46,7 @@ vendor.hwc.drm.device=/dev/dri/card1
 
 ro.vendor.fingerprint.type=udfps_optical
 ro.vendor.fingerprint.sensor_location=540|2144|100
+ro.hardware.keystore=mdfpp
 
 # Graphics
 ro.surface_flinger.supports_background_blur=0

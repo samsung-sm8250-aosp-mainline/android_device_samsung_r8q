@@ -85,7 +85,14 @@ PRODUCT_COPY_FILES += \
     vendor/samsung/r8q-firmware/adreno/a650_zap.mbn:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8250/a650_zap.mbn \
     vendor/samsung/r8q-firmware/adreno/a650_zap.b00:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8250/a650_zap.b00 \
     vendor/samsung/r8q-firmware/adreno/a650_zap.b01:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8250/a650_zap.b01 \
-    vendor/samsung/r8q-firmware/adreno/a650_zap.b02:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8250/a650_zap.b02
+    vendor/samsung/r8q-firmware/adreno/a650_zap.b02:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8250/a650_zap.b02 \
+    vendor/samsung/r8q-firmware/qsee/cmnlib64.mdt:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8250/samsung/r8q/cmnlib64.mdt \
+    vendor/samsung/r8q-firmware/qsee/cmnlib64.b00:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8250/samsung/r8q/cmnlib64.b00 \
+    vendor/samsung/r8q-firmware/qsee/cmnlib64.b01:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8250/samsung/r8q/cmnlib64.b01 \
+    vendor/samsung/r8q-firmware/qsee/cmnlib64.b02:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8250/samsung/r8q/cmnlib64.b02 \
+    vendor/samsung/r8q-firmware/qsee/cmnlib64.b03:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8250/samsung/r8q/cmnlib64.b03 \
+    vendor/samsung/r8q-firmware/qsee/cmnlib64.b04:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8250/samsung/r8q/cmnlib64.b04 \
+    vendor/samsung/r8q-firmware/qsee/cmnlib64.b05:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8250/samsung/r8q/cmnlib64.b05
 else
 $(warning vendor/samsung/r8q-firmware not found; Adreno 650 zap shader will be missing)
 endif
@@ -129,6 +136,14 @@ PRODUCT_COPY_FILES += \
 
 PRODUCT_PACKAGES += \
     modules.load.normal
+
+PRODUCT_PACKAGES += \
+    android.hardware.biometrics.fingerprint-service.samsung \
+    libbauthserver \
+    qseecomd
+
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.fingerprint.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.fingerprint.xml
 
 # Media
 TARGET_MEDIA_C2_HAL := v4l2_codec2

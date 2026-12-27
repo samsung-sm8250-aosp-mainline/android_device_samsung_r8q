@@ -3,6 +3,7 @@ allow { hal_fingerprint_default tee } vendor_cma_heap_device:chr_file { getattr 
 allow hal_fingerprint_default vendor_goodix_fp_device:chr_file rw_file_perms;
 allow hal_fingerprint_default vendor_r8q_biometrics_data_file:dir create_dir_perms;
 allow hal_fingerprint_default vendor_r8q_biometrics_data_file:file create_file_perms;
+allow hal_fingerprint_default sysfs_gpu:dir search;
 allow hal_fingerprint_default vendor_sysfs_backlight:dir search;
 allow hal_fingerprint_default vendor_sysfs_fod:file rw_file_perms;
 
