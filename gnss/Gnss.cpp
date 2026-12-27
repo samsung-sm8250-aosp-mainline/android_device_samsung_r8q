@@ -30,6 +30,7 @@ constexpr const char* kWwanQmiDevicePath = "/dev/wwan0qmi0";
 struct InjectTimeReq {
     Gnss* self;
     int64_t timeMs;
+    int64_t referenceMs;
     uint32_t uncertaintyMs;
 };
 
@@ -347,12 +348,6 @@ void Gnss::configureLocClient() {
             g_signal_connect(locClient_, "get-engine-lock", G_CALLBACK(onGetEngineLockSignal),
                              this);
 
-    // Inject current system UTC time if the system clock has been synced.
-    int64_t nowMs = g_get_real_time() / 1000;
-    if (nowMs >= kMinValidEpochMs) {
-        sendInjectUtcTime(nowMs, 1000);
-    }
-
     // Clear any SDX55M engine lock directly and query current lock state.
     sendSetEngineLockNone();
     qmi_client_loc_get_engine_lock(locClient_, nullptr, kQmiTimeoutSec, nullptr,
@@ -634,8 +629,6 @@ void Gnss::sendInjectUtcTime(int64_t timeMs, uint32_t uncertaintyMs) {
     qmi_message_loc_inject_utc_time_input_set_utc_time(input, static_cast<guint64>(timeMs),
                                                        nullptr);
     qmi_message_loc_inject_utc_time_input_set_time_uncertainty(input, uncertaintyMs, nullptr);
-    qmi_message_loc_inject_utc_time_input_set_time_source(
-            input, QMI_LOC_INJECTED_TIME_SOURCE_UNKNOWN, nullptr);
     qmi_client_loc_inject_utc_time(locClient_, input, kQmiTimeoutSec, nullptr,
                                    onInjectUtcTimeReady, this);
 }
@@ -1046,14 +1039,21 @@ ndk::ScopedAStatus Gnss::close() {
     return ndk::ScopedAStatus::ok();
 }
 
-ndk::ScopedAStatus Gnss::injectTime(int64_t timeMs, int64_t /*timeReferenceMs*/,
+ndk::ScopedAStatus Gnss::injectTime(int64_t timeMs, int64_t timeReferenceMs,
                                     int32_t uncertaintyMs) {
     auto* req = new InjectTimeReq{
-            this, timeMs, static_cast<uint32_t>(std::max<int32_t>(uncertaintyMs, 1))};
+            this, timeMs, timeReferenceMs, static_cast<uint32_t>(std::max<int32_t>(uncertaintyMs, 1))};
     postToWorker(
             [](gpointer data) -> gboolean {
                 auto* r = static_cast<InjectTimeReq*>(data);
-                r->self->sendInjectUtcTime(r->timeMs, r->uncertaintyMs);
+                // Android UTC is valid at the supplied elapsed realtime, not at dispatch.
+                const int64_t nowMs = ::android::elapsedRealtimeNano() / 1000000;
+                if (r->referenceMs < 0 || r->referenceMs > nowMs || r->timeMs < kMinValidEpochMs)
+                    return G_SOURCE_REMOVE;
+
+                const int64_t ageMs = nowMs - r->referenceMs;
+                if (r->timeMs <= INT64_MAX - ageMs)
+                    r->self->sendInjectUtcTime(r->timeMs + ageMs, r->uncertaintyMs);
                 return G_SOURCE_REMOVE;
             },
             req, [](gpointer data) { delete static_cast<InjectTimeReq*>(data); });
