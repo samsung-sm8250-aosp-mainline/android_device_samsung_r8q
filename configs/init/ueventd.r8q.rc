@@ -6,6 +6,8 @@
 firmware_directories /vendor/firmware_mnt/image/ /vendor/firmware-modem/image/ /odm/firmware/
 modalias_handling enabled
 
+/sys/class/devfreq/3d00000.gpu min_freq 0660 system camera
+
 /sys/class/leds/white:flash flash_strobe  0660 system camera
 /sys/class/leds/white:flash flash_timeout 0660 system camera
 
