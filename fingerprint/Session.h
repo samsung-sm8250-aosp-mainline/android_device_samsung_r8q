@@ -78,6 +78,7 @@ class Session : public BnSession {
     std::atomic_bool mAwaitingUi{false};
     std::atomic_bool mTouchActive{false};
     std::atomic_uint64_t mChallenge{0};
+    std::atomic_uint64_t mOperationId{0};
     void endTouch();
     bool mCaptureReady = false;
 

@@ -8,6 +8,7 @@
 #include "CancellationSignal.h"
 #include "Legacy2Aidl.h"
 #include "TokenBridge.h"
+#include "TokenSigner.h"
 #include "VendorConstants.h"
 
 #include <fingerprint.sysprop.h>
@@ -95,7 +96,7 @@ ndk::ScopedAStatus Session::enroll(const HardwareAuthToken& hat,
 
     hw_auth_token_t authToken{};
     if (hat.mac.size() != sizeof(authToken.hmac) || mChallenge == 0 ||
-        static_cast<uint64_t>(hat.challenge) != mChallenge) {
+        static_cast<uint64_t>(hat.challenge) != mChallenge || !TokenSigner::accept(mUserId, hat)) {
         LOG(ERROR) << "Rejected the enrollment token";
         mCb->onError(Error::UNABLE_TO_PROCESS, 0);
         *out = SharedRefBase::make<CancellationSignal>(ref<Session>());
@@ -133,6 +134,7 @@ ndk::ScopedAStatus Session::authenticate(int64_t operationId,
                                          std::shared_ptr<ICancellationSignal>* out) {
     LOG(INFO) << "authenticate";
 
+    mOperationId = operationId;
     int32_t error = mHal.ss_fingerprint_authenticate(operationId, mUserId);
     if (error) {
         LOG(ERROR) << "ss_fingerprint_authenticate failed: " << error;
@@ -217,8 +219,12 @@ ndk::ScopedAStatus Session::invalidateAuthenticatorId() {
     return ndk::ScopedAStatus::ok();
 }
 
-ndk::ScopedAStatus Session::resetLockout(const HardwareAuthToken& /*hat*/) {
+ndk::ScopedAStatus Session::resetLockout(const HardwareAuthToken& hat) {
     LOG(INFO) << "resetLockout";
+
+    if (!TokenSigner::accept(mUserId, hat)) {
+        LOG(WARNING) << "Cannot verify the lockout reset token";
+    }
 
     clearLockout(true);
     mIsLockoutTimerAborted = true;
@@ -500,6 +506,9 @@ void Session::notify(const fingerprint_msg_t* msg) {
                 const hw_auth_token_t hat = msg->data.authenticated.hat;
                 HardwareAuthToken authToken;
                 translate(hat, authToken);
+                if (hat.challenge != mOperationId || !TokenSigner::sign(mUserId, &authToken)) {
+                    LOG(ERROR) << "Cannot sign the authentication token";
+                }
 
                 mCb->onAuthenticationSucceeded(msg->data.authenticated.finger.fid, authToken);
                 mLockoutTracker.reset(true);

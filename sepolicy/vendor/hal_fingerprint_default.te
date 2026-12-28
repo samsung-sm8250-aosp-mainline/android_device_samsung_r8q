@@ -13,3 +13,6 @@ r_dir_file({ hal_fingerprint_default tee }, firmware_mnt_file)
 r_dir_file(hal_fingerprint_default, vendor_sec_efs_file)
 
 get_prop(hal_fingerprint_default, vendor_r8q_fingerprint_prop)
+
+hal_client_domain(hal_fingerprint_default, hal_gatekeeper)
+hal_client_domain(hal_fingerprint_default, hal_keymint)
