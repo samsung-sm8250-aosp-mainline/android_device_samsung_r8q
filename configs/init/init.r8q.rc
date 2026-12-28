@@ -44,6 +44,7 @@ on property:vendor.r8q.modem.simslotcount=2
 # Mount
 on fs
     mkdir /mnt/vendor/efs 0771 system system
+    mkdir /mnt/vendor/sec_efs 0771 system system
     # Mount everything that does not require fsck
     mount_all --early
 

@@ -120,6 +120,8 @@ $(foreach p, $(call to-upper, $(ALL_PARTITIONS)), \
     $(eval BOARD_$(p)IMAGE_PARTITION_RESERVED_SIZE ?= 67108864) \
     $(eval TARGET_COPY_OUT_$(p) := $(call to-lower, $(p))))
 
+BOARD_ROOT_EXTRA_SYMLINKS += /mnt/vendor/sec_efs:/efs
+
 # Properties
 TARGET_ODM_PROP += $(DEVICE_PATH)/configs/properties/odm.prop
 TARGET_VENDOR_PROP += $(DEVICE_PATH)/configs/properties/vendor.prop

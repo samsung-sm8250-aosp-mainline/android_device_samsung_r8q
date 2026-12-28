@@ -1,1 +1,2 @@
 allow installd vendor_efs_file:filesystem quotaget;
+allow installd vendor_sec_efs_file:filesystem quotaget;
