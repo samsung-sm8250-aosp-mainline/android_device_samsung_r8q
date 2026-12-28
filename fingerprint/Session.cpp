@@ -96,7 +96,10 @@ ndk::ScopedAStatus Session::enroll(const HardwareAuthToken& hat,
     hw_auth_token_t authToken{};
     if (hat.mac.size() != sizeof(authToken.hmac) || mChallenge == 0 ||
         static_cast<uint64_t>(hat.challenge) != mChallenge) {
-        return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_ARGUMENT);
+        LOG(ERROR) << "Rejected the enrollment token";
+        mCb->onError(Error::UNABLE_TO_PROCESS, 0);
+        *out = SharedRefBase::make<CancellationSignal>(ref<Session>());
+        return ndk::ScopedAStatus::ok();
     }
 
     if (FingerprintHalProperties::force_calibrate().value_or(false)) {
