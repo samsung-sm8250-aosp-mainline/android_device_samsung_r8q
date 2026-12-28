@@ -243,9 +243,10 @@ ndk::ScopedAStatus Session::close() {
 
 ndk::ScopedAStatus Session::onPointerDown(int32_t /*pointerId*/, int32_t /*x*/, int32_t /*y*/,
                                           float /*minor*/, float /*major*/) {
-    if (mClosed || mTouchActive || checkSensorLockout()) {
+    if (mClosed || checkSensorLockout()) {
         return ndk::ScopedAStatus::ok();
     }
+    endTouch();
     mAwaitingUi = true;
     mCb->onAcquired(AcquiredInfo::START, 0);
     return ndk::ScopedAStatus::ok();
