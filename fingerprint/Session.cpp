@@ -330,14 +330,11 @@ ndk::ScopedAStatus Session::setIgnoreDisplayTouches(bool /*shouldIgnore*/) {
 ndk::ScopedAStatus Session::cancel() {
     endTouch();
     int32_t ret = mHal.ss_fingerprint_cancel();
-
-    if (ret == 0) {
-        mCb->onError(Error::CANCELED, 0 /* vendorCode */);
-
-        return ndk::ScopedAStatus::ok();
-    } else {
-        return ndk::ScopedAStatus::fromServiceSpecificError(ret);
+    if (ret != 0) {
+        LOG(ERROR) << "ss_fingerprint_cancel failed: " << ret;
     }
+    mCb->onError(Error::CANCELED, 0 /* vendorCode */);
+    return ndk::ScopedAStatus::ok();
 }
 
 binder_status_t Session::linkToDeath(AIBinder* binder) {
