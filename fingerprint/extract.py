@@ -9,7 +9,8 @@ import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-PATCHELF = HERE.parents[3] / "prebuilts/extract-tools/linux-x86/bin/patchelf-0_18"
+TOP = HERE.parents[3]
+PATCHELF = TOP / "prebuilts/extract-tools/linux-x86/bin/patchelf-0_18"
 SYSTEM = {"libc", "libdl", "libm"}
 PLATFORM = SYSTEM | {"liblog", "libutils", "libcutils", "libbinder", "libcrypto", "libcrypto-v33", "libc++", "libxml2"}
 LISTENERS = {"librpmb", "libssd", "libdrmtime", "libspl", "libqisl"}
@@ -115,10 +116,10 @@ def main():
     parser.add_argument("dump", type=Path)
     parser.add_argument("--with-qseecomd", action="store_true")
     args = parser.parse_args()
-    target = HERE / "proprietary"
+    target = TOP / "vendor/samsung/r8q-firmware/fingerprint"
     if target.exists():
         parser.error(f"{target} already exists")
-    with tempfile.TemporaryDirectory(dir=HERE) as tmp:
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         stage = Path(tmp) / "libs"
         stage.mkdir()
         extract(args.dump, stage, args.with_qseecomd)
