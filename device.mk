@@ -191,12 +191,14 @@ TARGET_SUPPORTS_SUSPEND := true
 
 ifneq ($(LINEAGE_BUILD),)
 PRODUCT_PACKAGES += \
-    vendor.lineage.health-service.default
+    vendor.lineage.health-service.default \
+    vendor.lineage.powershare-service.default
 
 $(call soong_config_set,lineage_health,charging_control_charging_path,/sys/class/power_supply/max77705-charger/device/bypass_charging)
 $(call soong_config_set,lineage_health,charging_control_charging_enabled,0)
 $(call soong_config_set,lineage_health,charging_control_charging_disabled,1)
 $(call soong_config_set_bool,lineage_health,charging_control_supports_bypass,true)
+$(call soong_config_set,lineage_powershare,powershare_path,/sys/class/power_supply/wireless/tx_enable)
 endif
 
 # Radio

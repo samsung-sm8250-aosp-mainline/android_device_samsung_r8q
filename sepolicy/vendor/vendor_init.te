@@ -3,6 +3,7 @@ allow vendor_init vendor_dbus_data_file:dir create_dir_perms;
 allow vendor_init vendor_dbus_data_file:sock_file { getattr setattr unlink };
 allow vendor_init vendor_sysfs_bypass_charging:file setattr;
 allow vendor_init vendor_sysfs_fod:file setattr;
+allow vendor_init vendor_sysfs_powershare:file setattr;
 
 get_prop(vendor_init, system_prop)
 set_prop(vendor_init, vendor_r8q_thermal_config_prop)

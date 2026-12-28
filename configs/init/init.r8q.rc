@@ -106,4 +106,5 @@ on boot
     chown system system /sys/class/backlight/ae94000.dsi.0/local_hbm_mode
     chown system system /sys/class/power_supply/max77705-charger/device/bypass_charging
     chmod 0664 /sys/class/power_supply/max77705-charger/device/bypass_charging
+    chown system system /sys/class/power_supply/wireless/tx_enable
     exec_start vendor.r8q-dp-reprobe-sh

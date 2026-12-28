@@ -7,6 +7,8 @@ genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/980000.i2c/i2c-0/0-0036/ma
 genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/980000.i2c/i2c-0/0-0036/max77705-battery.2.auto/power_supply	u:object_r:sysfs_batteryinfo:s0
 genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/980000.i2c/i2c-0/0-0069/bypass_charging				u:object_r:vendor_sysfs_bypass_charging:s0
 genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/980000.i2c/i2c-0/0-0069/power_supply				u:object_r:sysfs_batteryinfo:s0
+genfscon sysfs /devices/platform/i2c-wpc/i2c-19/19-003b/power_supply							u:object_r:sysfs_batteryinfo:s0
+genfscon sysfs /devices/platform/i2c-wpc/i2c-19/19-003b/power_supply/wireless/tx_enable				u:object_r:vendor_sysfs_powershare:s0
 
 # IOMMU
 genfscon sysfs /kernel/iommu_groups	u:object_r:vendor_sysfs_iommu_groups:s0
@@ -24,6 +26,8 @@ genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/980000.i2c/i2c-0/0-0025/dp
 
 # Wakeup
 genfscon sysfs /devices/platform/gpio-keys/wakeup	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/i2c-wpc/i2c-19/19-003b/power_supply/wireless/wakeup	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/i2c-wpc/i2c-19/19-003b/wakeup	u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc@0/1c00000.pcie/pci0000:00/0000:00:00.0/wakeup	u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc@0/1c10000.pcie/pci0002:00/0002:00:00.0/0002:01:00.0/mhi0/wakeup			u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc@0/1c10000.pcie/pci0002:00/0002:00:00.0/0002:01:00.0/mhi1/wakeup			u:object_r:sysfs_wakeup:s0

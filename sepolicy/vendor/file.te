@@ -8,4 +8,5 @@ type vendor_sysfs_fod, fs_type, sysfs_type;
 type vendor_sysfs_iommu_groups, fs_type, sysfs_type;
 type vendor_sysfs_ksm_pages_shared, fs_type, sysfs_type;
 type vendor_sysfs_pcie, fs_type, sysfs_type;
+type vendor_sysfs_powershare, fs_type, sysfs_type;
 type vendor_sysfs_usbc, fs_type, sysfs_type;

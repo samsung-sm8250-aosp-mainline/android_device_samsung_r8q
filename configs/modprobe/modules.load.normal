@@ -19,6 +19,10 @@ mhi_net
 qrtr-tun
 rmnet
 
+# Wireless charging (IDT P9320)
+i2c-gpio
+p9320_charger
+
 # Haptics
 pwm-clk
 max77693-haptic
