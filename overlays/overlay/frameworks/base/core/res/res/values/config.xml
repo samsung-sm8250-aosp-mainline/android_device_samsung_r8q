@@ -17,6 +17,80 @@
     <item name="config_screenBrightnessSettingDefaultFloat" format="float" type="dimen">0.37647</item>
     <integer name="config_screenBrightnessDim">3</integer>
     <item name="config_screenBrightnessDimFloat" format="float" type="dimen">0.01176</item>
+    <bool name="config_automatic_brightness_available">true</bool>
+    <integer name="config_autoBrightnessBrighteningLightDebounce">2000</integer>
+    <integer name="config_autoBrightnessDarkeningLightDebounce">6000</integer>
+    <integer-array name="config_autoBrightnessLevels">
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>10</item>
+        <item>15</item>
+        <item>20</item>
+        <item>25</item>
+        <item>30</item>
+        <item>35</item>
+        <item>40</item>
+        <item>45</item>
+        <item>50</item>
+        <item>100</item>
+        <item>300</item>
+        <item>500</item>
+        <item>1000</item>
+        <item>2000</item>
+    </integer-array>
+    <array name="config_autoBrightnessDisplayValuesNits">
+        <item>12</item>
+        <item>17</item>
+        <item>25</item>
+        <item>30</item>
+        <item>35</item>
+        <item>40</item>
+        <item>62</item>
+        <item>85</item>
+        <item>108</item>
+        <item>119</item>
+        <item>119</item>
+        <item>119</item>
+        <item>123</item>
+        <item>123</item>
+        <item>126</item>
+        <item>134</item>
+        <item>152</item>
+        <item>178</item>
+        <item>249</item>
+        <item>420</item>
+    </array>
+    <integer-array name="config_screenBrightnessBacklight">
+        <item>1</item>
+        <item>4</item>
+        <item>8</item>
+        <item>16</item>
+        <item>32</item>
+        <item>64</item>
+        <item>96</item>
+        <item>128</item>
+        <item>160</item>
+        <item>192</item>
+        <item>224</item>
+        <item>255</item>
+    </integer-array>
+    <array name="config_screenBrightnessNits">
+        <item>2</item>
+        <item>6</item>
+        <item>13</item>
+        <item>25</item>
+        <item>52</item>
+        <item>103</item>
+        <item>155</item>
+        <item>208</item>
+        <item>261</item>
+        <item>314</item>
+        <item>368</item>
+        <item>420</item>
+    </array>
 
     <!-- Power and display behavior -->
     <bool name="config_unplugTurnsOnScreen">true</bool>
