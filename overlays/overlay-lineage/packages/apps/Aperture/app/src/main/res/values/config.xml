@@ -15,7 +15,7 @@
     <string-array name="config_additionalVideoConfigurations">
         <item>0</item> <item>sd|hd|fhd</item> <item>30|60|120</item>
         <item>0</item> <item>uhd</item> <item>30|60|-120</item>
-        <item>1</item> <item>hd|fhd</item> <item>30</item>
+        <item>1</item> <item>hd|fhd|uhd</item> <item>30</item>
         <item>2</item> <item>hd|fhd</item> <item>30</item>
         <item>3</item> <item>8kuhd</item> <item>30|-60|-120</item>
     </string-array>
