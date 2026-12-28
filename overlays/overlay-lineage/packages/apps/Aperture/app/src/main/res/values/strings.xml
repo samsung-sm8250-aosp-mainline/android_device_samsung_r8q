@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: The LineageOS Project
+    SPDX-License-Identifier: Apache-2.0
+-->
+
+<resources>
+    <!-- 6K on the front camera, 6528x3672 -->
+    <string name="video_quality_8kuhd" translatable="false">3240p</string>
+</resources>
