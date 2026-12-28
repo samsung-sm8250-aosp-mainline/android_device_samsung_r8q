@@ -261,7 +261,8 @@ ndk::ScopedAStatus Session::onUiReady() {
     }
     if (!setIllumination(true)) {
         mAwaitingUi = false;
-        return ndk::ScopedAStatus::fromServiceSpecificError(EIO);
+        mCb->onAcquired(AcquiredInfo::INSUFFICIENT, 0);
+        return ndk::ScopedAStatus::ok();
     }
     std::this_thread::sleep_for(120ms);
     if (!mAwaitingUi.exchange(false) || mClosed) {
@@ -271,7 +272,8 @@ ndk::ScopedAStatus Session::onUiReady() {
     mTouchActive = true;
     if (mHal.request(SEM_REQUEST_TOUCH_EVENT, 2) < 0) {
         endTouch();
-        return ndk::ScopedAStatus::fromServiceSpecificError(EIO);
+        mCb->onAcquired(AcquiredInfo::INSUFFICIENT, 0);
+        return ndk::ScopedAStatus::ok();
     }
     return ndk::ScopedAStatus::ok();
 }
