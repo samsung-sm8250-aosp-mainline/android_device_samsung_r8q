@@ -139,8 +139,9 @@ PRODUCT_PACKAGES += \
 
 PRODUCT_PACKAGES += \
     android.hardware.biometrics.fingerprint-service.samsung \
-    libbauthserver \
-    qseecomd
+    libbauthserver
+
+PRODUCT_CHECK_PREBUILT_MAX_PAGE_SIZE := false
 
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.fingerprint.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.fingerprint.xml

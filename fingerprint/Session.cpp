@@ -7,6 +7,7 @@
 #include "Session.h"
 #include "CancellationSignal.h"
 #include "Legacy2Aidl.h"
+#include "TokenBridge.h"
 #include "VendorConstants.h"
 
 #include <fingerprint.sysprop.h>
@@ -72,6 +73,7 @@ ndk::ScopedAStatus Session::generateChallenge() {
     LOG(INFO) << "generateChallenge";
 
     uint64_t challenge = mHal.ss_fingerprint_pre_enroll();
+    mChallenge = challenge;
     mCb->onChallengeGenerated(challenge);
 
     return ndk::ScopedAStatus::ok();
@@ -81,6 +83,7 @@ ndk::ScopedAStatus Session::revokeChallenge(int64_t challenge) {
     LOG(INFO) << "revokeChallenge";
 
     mHal.ss_fingerprint_post_enroll();
+    mChallenge = 0;
     mCb->onChallengeRevoked(challenge);
 
     return ndk::ScopedAStatus::ok();
@@ -91,7 +94,8 @@ ndk::ScopedAStatus Session::enroll(const HardwareAuthToken& hat,
     LOG(INFO) << "enroll";
 
     hw_auth_token_t authToken{};
-    if (hat.mac.size() != sizeof(authToken.hmac)) {
+    if (hat.mac.size() != sizeof(authToken.hmac) || mChallenge == 0 ||
+        static_cast<uint64_t>(hat.challenge) != mChallenge) {
         return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_ARGUMENT);
     }
 
@@ -100,7 +104,11 @@ ndk::ScopedAStatus Session::enroll(const HardwareAuthToken& hat,
         mHal.request(SEM_REQUEST_FORCE_CBGE, 1);
     }
 
-    translate(hat, authToken);
+    if (!TokenBridge::mint(mUserId, mChallenge, &authToken)) {
+        mCb->onError(Error::UNABLE_TO_PROCESS, 0);
+        *out = SharedRefBase::make<CancellationSignal>(ref<Session>());
+        return ndk::ScopedAStatus::ok();
+    }
 
     int32_t error = mHal.ss_fingerprint_enroll(&authToken, mUserId, 0 /* timeoutSec */);
     if (error) {

@@ -11,7 +11,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PATCHELF = HERE.parents[3] / "prebuilts/extract-tools/linux-x86/bin/patchelf-0_18"
 SYSTEM = {"libc", "libdl", "libm"}
-PLATFORM = SYSTEM | {"liblog", "libutils", "libcutils", "libbinder", "libcrypto", "libc++", "libxml2"}
+PLATFORM = SYSTEM | {"liblog", "libutils", "libcutils", "libbinder", "libcrypto", "libcrypto-v33", "libc++", "libxml2"}
 LISTENERS = {"librpmb", "libssd", "libdrmtime", "libspl", "libqisl"}
 
 
@@ -45,6 +45,9 @@ def copy_binary(src, dest):
             raise ValueError(f"Unsupported ION interface: {sorted(ion)}")
         subprocess.run([PATCHELF, "--replace-needed", "libion.so",
                         "libion_r8q_fingerprint.so", path], check=True)
+    if src.name == "gatekeeper.mdfpp.so" and "libcrypto" in needed(path):
+        subprocess.run([PATCHELF, "--replace-needed", "libcrypto.so",
+                        "libcrypto-v33.so", path], check=True)
     return path
 
 
@@ -62,6 +65,8 @@ def module(name, path, deps):
         '    compile_multilib: "64",',
         "    strip: { none: true },",
     ]
+    if name == "gatekeeper.mdfpp":
+        lines.append('    relative_install_path: "hw",')
     if min(alignments) < 16384:
         lines.append("    ignore_max_page_size: true,")
     for key, values in (("shared_libs", deps - SYSTEM), ("runtime_libs", LISTENERS if binary else set())):
@@ -78,7 +83,7 @@ def extract(source, dest, with_qseecomd=False):
     if "ro.product.vendor.device=r8q" not in props:
         raise ValueError("Expected an r8q vendor dump")
 
-    pending = {"libbauthserver"}
+    pending = {"gatekeeper.mdfpp", "libbauthserver"}
     if with_qseecomd:
         pending.update(LISTENERS | {"qseecomd"})
     modules = {}
@@ -89,6 +94,8 @@ def extract(source, dest, with_qseecomd=False):
             continue
         if name == "qseecomd":
             src = vendor / "bin/qseecomd"
+        elif name == "gatekeeper.mdfpp":
+            src = vendor / "lib64/hw/gatekeeper.mdfpp.so"
         elif re.fullmatch(r"lib[A-Za-z0-9_+.-]+", name):
             src = vendor / "lib64" / f"{name}.so"
         else:
