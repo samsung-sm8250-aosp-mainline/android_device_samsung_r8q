@@ -4,3 +4,4 @@ allow init vendor_efs_file:dir mounton;
 allow init vendor_efs_file:filesystem { mount relabelfrom relabelto unmount };
 allow init vendor_persist_sensors_file:dir { rename reparent };
 allow init vendor_persist_sensors_file:file link;
+allow init vendor_sysfs_iommu_groups:file w_file_perms;

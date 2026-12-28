@@ -5,3 +5,8 @@ on load-bpf-programs
 
 on post-fs-data
     restorecon_recursive /data/nfc
+
+# Unmapping a 2160p frame page by page takes the video codec several ms, too long
+# for 120 fps: let it invalidate its IOMMU in batches.
+on boot
+    write /sys/devices/platform/soc@0/aa00000.video-codec/iommu_group/type DMA-FQ
