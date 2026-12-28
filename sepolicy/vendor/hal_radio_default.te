@@ -1,5 +1,6 @@
 allow rild vendor_dbus_daemon:unix_stream_socket connectto;
 allow rild vendor_dbus_data_file:dir search;
 allow rild vendor_dbus_data_file:sock_file write;
+allow rild self:qipcrtr_socket create_socket_perms_no_ioctl;
 
 get_prop(rild, vendor_r8q_modem_prop)
