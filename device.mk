@@ -49,6 +49,13 @@ TARGET_BOOTANIMATION_HALF_RES := true
 TARGET_SCREEN_HEIGHT := 2400
 TARGET_SCREEN_WIDTH := 1080
 
+# Camera
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/configs/camera/hi847.conf:$(TARGET_COPY_OUT_VENDOR)/etc/camera/hi847.conf \
+    $(DEVICE_PATH)/configs/camera/imx555.conf:$(TARGET_COPY_OUT_VENDOR)/etc/camera/imx555.conf \
+    $(DEVICE_PATH)/configs/camera/imx616.conf:$(TARGET_COPY_OUT_VENDOR)/etc/camera/imx616.conf \
+    $(DEVICE_PATH)/configs/camera/s5k3l6.conf:$(TARGET_COPY_OUT_VENDOR)/etc/camera/s5k3l6.conf
+
 # Dalvik heap
 $(call inherit-product, frameworks/native/build/phone-xhdpi-6144-dalvik-heap.mk)
 
