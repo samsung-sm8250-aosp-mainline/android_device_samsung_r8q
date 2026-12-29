@@ -2,4 +2,5 @@ type vendor_cma_heap_device, dev_type, dmabuf_heap_device_type;
 type vendor_goodix_fp_device, dev_type;
 type mhi_uci_device, dev_type;
 type vendor_efs_block_device, dev_type;
+type vendor_param_block_device, dev_type;
 type vendor_persist_block_device, dev_type;

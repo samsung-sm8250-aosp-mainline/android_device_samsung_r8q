@@ -3,6 +3,7 @@ type vendor_r8q_init_sh_exec, exec_type, vendor_file_type, file_type;
 
 init_daemon_domain(vendor_r8q_init_sh)
 
+allow vendor_r8q_init_sh block_device:dir search;
 allow vendor_r8q_init_sh kmsg_device:chr_file w_file_perms;
 allow vendor_r8q_init_sh mnt_vendor_file:dir { add_name search write };
 allow vendor_r8q_init_sh mnt_vendor_file:file create_file_perms;
@@ -11,6 +12,7 @@ allow vendor_r8q_init_sh sysfs:dir r_dir_perms;
 allow vendor_r8q_init_sh sysfs:lnk_file r_file_perms;
 allow vendor_r8q_init_sh vendor_configs_file:dir r_dir_perms;
 allow vendor_r8q_init_sh vendor_configs_file:file r_file_perms;
+allow vendor_r8q_init_sh vendor_param_block_device:blk_file r_file_perms;
 allow vendor_r8q_init_sh vendor_persist_sensors_file:dir { getattr open read search setattr };
 allow vendor_r8q_init_sh vendor_persist_sensors_file:file { getattr open read setattr };
 allow vendor_r8q_init_sh vendor_shell_exec:file rx_file_perms;
@@ -19,4 +21,6 @@ allow vendor_r8q_init_sh vendor_toolbox_exec:file rx_file_perms;
 
 r_dir_file(vendor_r8q_init_sh, bluetooth_efs_file)
 r_dir_file(vendor_r8q_init_sh, vendor_efs_file)
+r_dir_file(vendor_r8q_init_sh, vendor_sysfs_soc_info)
 set_prop(vendor_r8q_init_sh, vendor_r8q_modem_prop)
+set_prop(vendor_r8q_init_sh, vendor_r8q_serialno_prop)
