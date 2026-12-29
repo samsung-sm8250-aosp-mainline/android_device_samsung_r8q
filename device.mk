@@ -11,6 +11,9 @@ TARGET_QCOM_SOC := sm8250
 # Inherit from mainline/qcom-common
 $(call inherit-product, device/mainline/qcom-common/mainline_qcom-common.mk)
 
+# Inherit from mainline/samsung-common
+$(call inherit-product, hardware/mainline/samsung-common/samsung-common.mk)
+
 # AAPT
 PRODUCT_AAPT_PREF_CONFIG := xxhdpi
 
