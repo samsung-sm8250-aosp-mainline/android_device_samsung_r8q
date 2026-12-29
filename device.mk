@@ -135,6 +135,8 @@ PRODUCT_PACKAGES += \
     android.hardware.biometrics.fingerprint-service.samsung \
     libbauthserver
 
+$(call soong_config_set,surfaceflinger,udfps_lib,//$(DEVICE_PATH):libudfps_extension.r8q)
+
 PRODUCT_CHECK_PREBUILT_MAX_PAGE_SIZE := false
 
 PRODUCT_COPY_FILES += \

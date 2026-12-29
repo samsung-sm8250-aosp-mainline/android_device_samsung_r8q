@@ -77,9 +77,11 @@ class Session : public BnSession {
     std::atomic_bool mClosed{false};
     std::atomic_bool mAwaitingUi{false};
     std::atomic_bool mTouchActive{false};
+    std::atomic_bool mIlluminating{false};
     std::atomic_uint64_t mChallenge{0};
     std::atomic_uint64_t mOperationId{0};
     void endTouch();
+    void stopIllumination();
     bool mCaptureReady = false;
 
     Error VendorErrorFilter(int32_t error, int32_t* vendorCode);

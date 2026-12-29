@@ -43,6 +43,7 @@ vendor.camera.device.imx616.physical_height_mm=3.94
 
 # Display
 vendor.hwc.drm.device=/dev/dri/card1
+vendor.hwc.drm.udfps_illumination_path=/sys/class/backlight/ae94000.dsi.0/local_hbm_mode
 
 ro.vendor.fingerprint.type=udfps_optical
 ro.vendor.fingerprint.sensor_location=540|2144|100

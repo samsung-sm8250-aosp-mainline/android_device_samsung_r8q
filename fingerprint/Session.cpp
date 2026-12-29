@@ -34,13 +34,27 @@ namespace fingerprint {
 
 namespace {
 
+constexpr char kIlluminationPath[] = "/sys/class/backlight/ae94000.dsi.0/local_hbm_mode";
+
 bool setIllumination(bool enable) {
-    constexpr char path[] = "/sys/class/backlight/ae94000.dsi.0/local_hbm_mode";
-    if (!::android::base::WriteStringToFile(enable ? "1" : "0", path)) {
+    if (!::android::base::WriteStringToFile(enable ? "1" : "0", kIlluminationPath)) {
         PLOG(ERROR) << "Cannot set fingerprint illumination";
         return false;
     }
     return true;
+}
+
+// The composer changes the brightness together with the frame that dims the rest of the screen.
+bool waitForIllumination() {
+    for (int i = 0; i < 20; i++) {
+        std::string enabled;
+        if (::android::base::ReadFileToString(kIlluminationPath, &enabled) &&
+            enabled.starts_with("1")) {
+            return true;
+        }
+        std::this_thread::sleep_for(5ms);
+    }
+    return false;
 }
 
 }  // namespace
@@ -256,6 +270,13 @@ void Session::endTouch() {
     mAwaitingUi = false;
     if (mTouchActive.exchange(false)) {
         mHal.request(SEM_REQUEST_TOUCH_EVENT, 1);
+    }
+    stopIllumination();
+}
+
+void Session::stopIllumination() {
+    // The composer takes care of what it started once the dot is gone.
+    if (mIlluminating.exchange(false)) {
         setIllumination(false);
     }
 }
@@ -269,14 +290,19 @@ ndk::ScopedAStatus Session::onUiReady() {
     if (!mAwaitingUi || mClosed) {
         return ndk::ScopedAStatus::ok();
     }
-    if (!setIllumination(true)) {
-        mAwaitingUi = false;
-        mCb->onAcquired(AcquiredInfo::INSUFFICIENT, 0);
-        return ndk::ScopedAStatus::ok();
+    if (!waitForIllumination() && mAwaitingUi) {
+        LOG(WARNING) << "The composer did not enable the illumination";
+        mIlluminating = true;
+        if (!setIllumination(true)) {
+            mIlluminating = false;
+            mAwaitingUi = false;
+            mCb->onAcquired(AcquiredInfo::INSUFFICIENT, 0);
+            return ndk::ScopedAStatus::ok();
+        }
     }
     std::this_thread::sleep_for(120ms);
     if (!mAwaitingUi.exchange(false) || mClosed) {
-        setIllumination(false);
+        stopIllumination();
         return ndk::ScopedAStatus::ok();
     }
     mTouchActive = true;
@@ -460,7 +486,7 @@ void Session::notify(const fingerprint_msg_t* msg) {
     if (msg->type == FINGERPRINT_ERROR || msg->type == FINGERPRINT_AUTHENTICATED ||
         msg->type == FINGERPRINT_TEMPLATE_ENROLLING) {
         mAwaitingUi = false;
-        setIllumination(false);
+        stopIllumination();
     }
     switch (msg->type) {
         case FINGERPRINT_ERROR: {

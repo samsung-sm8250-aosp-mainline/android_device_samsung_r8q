@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: The LineageOS Project
+    SPDX-License-Identifier: Apache-2.0
+-->
+
+<resources>
+    <bool name="config_udfpsDimOnPress">true</bool>
+
+    <!-- 255 * (1 - (nits / 800) ^ (1 / 2.2)), as the panel reaches 800 nits for the sensor -->
+    <string-array name="config_udfpsDimmingBrightnessAlphaArray" translatable="false">
+        <item>0,210</item>
+        <item>10,206</item>
+        <item>20,202</item>
+        <item>35,197</item>
+        <item>50,192</item>
+        <item>75,185</item>
+        <item>100,179</item>
+        <item>150,168</item>
+        <item>200,158</item>
+        <item>250,149</item>
+        <item>300,141</item>
+        <item>400,127</item>
+        <item>500,115</item>
+        <item>600,104</item>
+        <item>700,94</item>
+        <item>800,84</item>
+        <item>900,75</item>
+        <item>1023,65</item>
+    </string-array>
+</resources>
