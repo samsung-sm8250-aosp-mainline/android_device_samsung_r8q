@@ -18,6 +18,14 @@ genfscon sysfs /kernel/mm/ksm/pages_sharing	u:object_r:vendor_sysfs_ksm_pages_sh
 genfscon sysfs /kernel/mm/ksm/pages_unshared	u:object_r:vendor_sysfs_ksm_pages_shared:s0
 genfscon sysfs /kernel/mm/ksm/pages_volatile	u:object_r:vendor_sysfs_ksm_pages_shared:s0
 
+# Proximity
+genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/994000.i2c/i2c-5/5-0020/iio:device	u:object_r:vendor_sysfs_iio:s0
+genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/994000.i2c/i2c-5/5-0020/modalias	u:object_r:vendor_sysfs_iio:s0
+genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/994000.i2c/i2c-5/5-0049/iio:device	u:object_r:vendor_sysfs_iio:s0
+genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/994000.i2c/i2c-5/5-0049/modalias	u:object_r:vendor_sysfs_iio:s0
+genfscon sysfs /firmware/devicetree/base/soc@0/geniqup@9c0000/i2c@994000/touchscreen@20		u:object_r:vendor_sysfs_iio:s0
+genfscon sysfs /firmware/devicetree/base/soc@0/geniqup@9c0000/i2c@994000/touchscreen@49		u:object_r:vendor_sysfs_iio:s0
+
 # PCIe
 genfscon sysfs /devices/platform/soc@0/1c10000.pcie	u:object_r:vendor_sysfs_pcie:s0
 
@@ -37,4 +45,6 @@ genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/980000.i2c/i2c-0/0-0036/ma
 genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/980000.i2c/i2c-0/0-0036/max77705-battery.2.auto/power_supply/max170xx_battery/wakeup	u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/980000.i2c/i2c-0/0-0066/wakeup					u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/980000.i2c/i2c-0/0-0069/power_supply/max77705-charger/wakeup	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/994000.i2c/i2c-5/5-0020/wakeup					u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/994000.i2c/i2c-5/5-0049/wakeup					u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc@0/a6f8800.usb/wakeup	u:object_r:sysfs_wakeup:s0

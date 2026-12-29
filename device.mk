@@ -178,7 +178,8 @@ PRODUCT_PACKAGES += \
     android.hardware.sensor.accelerometer.prebuilt.xml \
     android.hardware.sensor.compass.prebuilt.xml \
     android.hardware.sensor.gyroscope.prebuilt.xml \
-    android.hardware.sensor.light.prebuilt.xml
+    android.hardware.sensor.light.prebuilt.xml \
+    android.hardware.sensor.proximity.prebuilt.xml
 
 PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/configs/permissions/android.hardware.camera.flash.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.flash.xml \

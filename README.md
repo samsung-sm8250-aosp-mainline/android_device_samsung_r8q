@@ -26,7 +26,7 @@ Last updated: 29/12/2026 | Kernel: `7.4.0`
 | GNSS | yes | |
 | Fingerprint | partial | See known issues |
 | Accelerometer, gyroscope, magnetometer, light | yes | |
-| Proximity | no | |
+| Proximity | yes | Detected by the touchscreen |
 | USB / ADB | yes | |
 | DisplayPort over USB-C | untested | |
 | Charging | yes | Bypass charging is supported |
@@ -92,4 +92,3 @@ It also includes KernelSU ([@sKernelSU](https://t.me/sKernelSU) v3.3.2+19).
 ## Known issues
 
 - The fingerprint service may crash in a Samsung library.
-- The proximity sensor is not available.
