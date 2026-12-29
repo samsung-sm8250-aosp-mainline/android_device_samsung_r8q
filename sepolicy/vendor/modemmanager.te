@@ -8,6 +8,5 @@ allowxperm vendor_modemmanager self:netlink_route_socket nlmsg { 0x10 0x11 0x13 
 allow vendor_modemmanager sysfs:dir r_dir_perms;
 allow vendor_modemmanager sysfs_net:dir r_dir_perms;
 allow vendor_modemmanager sysfs_net:file rw_file_perms;
-allow vendor_modemmanager vendor_qmi_proxy_exec:file { execute_no_trans rx_file_perms };
 
 r_dir_file(vendor_modemmanager, vendor_sysfs_pcie)
