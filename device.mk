@@ -67,6 +67,9 @@ TARGET_ENABLE_SELOGGER := true
 # Display
 TARGET_LIGHT_HAL_SCAN_FOR_BACKLIGHT_DEVICES := true
 
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/configs/display/displayconfig.xml:$(TARGET_COPY_OUT_VENDOR)/etc/displayconfig/display_port_0.xml
+
 # Dynamic partitions
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
 
