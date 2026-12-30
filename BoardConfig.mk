@@ -21,7 +21,6 @@ BOARD_BOOTCONFIG := \
 BOARD_KERNEL_CMDLINE := \
     $(MAINLINE_COMMON_KERNEL_PARAMS) \
     arm-smmu.disable_bypass=0 \
-    console=tty0 \
     fw_devlink.sync_state=timeout \
     i2c_qcom_geni.r8q_force_fifo=1 \
     irqchip.gicv3_pseudo_nmi=1 \
@@ -61,7 +60,6 @@ TARGET_KERNEL_CONFIG_EXT := \
     kernel/configs/b/android-6.12/android-base.config \
     kernel/mainline/configs/fragments/android-base-conditional/CONFIG_ARM64-y.config \
     kernel/mainline/configs/fragments/common.config \
-    kernel/mainline/configs/fragments/y/fbcon.config \
     kernel/mainline/configs/fragments/n/disable-clang-hardening-features.config \
     kernel/mainline/configs/fragments/n/faster-build-time.config \
     $(DEVICE_PATH)/configs/kernel/trim.config \
