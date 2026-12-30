@@ -20,7 +20,6 @@ BOARD_BOOTCONFIG := \
 
 BOARD_KERNEL_CMDLINE := \
     $(MAINLINE_COMMON_KERNEL_PARAMS) \
-    $(MAINLINE_QCOM_KERNEL_PARAMS) \
     arm-smmu.disable_bypass=0 \
     console=tty0 \
     fw_devlink.sync_state=timeout \
