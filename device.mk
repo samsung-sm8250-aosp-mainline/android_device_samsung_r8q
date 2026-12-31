@@ -261,6 +261,10 @@ PRODUCT_PACKAGES += \
     vendor_etc_hexagonrpcd-root_sensors_ssc_hw_rev \
     vendor_etc_hexagonrpcd-root_socinfo_symlink
 
+# SGSR
+PRODUCT_PACKAGES += \
+    SGSR
+
 # Shipping API level
 TARGET_FOLLOWS_LATEST_SHIPPING_API_LEVEL := true
 
