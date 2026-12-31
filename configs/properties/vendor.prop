@@ -51,7 +51,6 @@ ro.hardware.keystore=mdfpp
 
 # Graphics
 ro.surface_flinger.set_idle_timer_ms=1000
-ro.surface_flinger.supports_background_blur=0
 
 # HWUI
 debug.hwui.renderer=skiagl
