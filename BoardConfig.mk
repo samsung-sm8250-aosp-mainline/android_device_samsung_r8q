@@ -126,10 +126,17 @@ BOARD_SYSTEM_EXTIMAGE_PARTITION_RESERVED_SIZE := 536870912
 -include vendor/lineage/config/BoardConfigReservedSize.mk
 
 $(foreach p, $(call to-upper, $(ALL_PARTITIONS)), \
-    $(eval BOARD_$(p)IMAGE_EXTFS_INODE_COUNT := -1) \
-    $(eval BOARD_$(p)IMAGE_FILE_SYSTEM_TYPE := ext4) \
-    $(eval BOARD_$(p)IMAGE_PARTITION_RESERVED_SIZE ?= 67108864) \
     $(eval TARGET_COPY_OUT_$(p) := $(call to-lower, $(p))))
+
+# GApps install files to these partitions, so they must be writable
+$(foreach p, $(call to-upper, $(SSI_PARTITIONS)), \
+    $(eval BOARD_$(p)IMAGE_EXTFS_INODE_COUNT := -1) \
+    $(eval BOARD_$(p)IMAGE_FILE_SYSTEM_TYPE := ext4))
+
+# Do not enable dedupe, recoveries with a downstream kernel cannot mount it
+BOARD_EROFS_PCLUSTER_SIZE := 65536
+$(foreach p, $(call to-upper, $(DLKM_PARTITIONS) $(TREBLE_PARTITIONS)), \
+    $(eval BOARD_$(p)IMAGE_FILE_SYSTEM_TYPE := erofs))
 
 BOARD_ROOT_EXTRA_SYMLINKS += /mnt/vendor/sec_efs:/efs
 

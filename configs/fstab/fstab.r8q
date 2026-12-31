@@ -15,12 +15,16 @@
 /dev/block/by-name/modem /vendor/firmware-modem vfat ro,shortname=lower,uid=0,gid=1000,dmask=227,fmask=337,context=u:object_r:firmware_mnt_file:s0 defaults,nofail
 
 # Logical partitions
+odm /odm erofs noatime,ro first_stage_mount,logical
 odm /odm ext4 noatime,ro first_stage_mount,logical
 product /product ext4 noatime,ro first_stage_mount,logical
 system /system ext4 noatime,ro first_stage_mount,logical
+system_dlkm /system_dlkm erofs noatime,ro first_stage_mount,logical
 system_dlkm /system_dlkm ext4 noatime,ro first_stage_mount,logical
 system_ext /system_ext ext4 noatime,ro first_stage_mount,logical
+vendor /vendor erofs noatime,ro first_stage_mount,logical
 vendor /vendor ext4 noatime,ro first_stage_mount,logical
+vendor_dlkm /vendor_dlkm erofs noatime,ro first_stage_mount,logical
 vendor_dlkm /vendor_dlkm ext4 noatime,ro first_stage_mount,logical
 
 # Metadata
