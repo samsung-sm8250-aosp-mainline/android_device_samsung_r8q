@@ -1,0 +1,23 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+android_app {
+    name: "SamsungDAP",
+    defaults: ["SettingsLibDefaults"],
+    srcs: ["src/**/*.java"],
+    static_libs: ["androidx.preference_preference"],
+    platform_apis: true,
+    certificate: "platform",
+    system_ext_specific: true,
+    // Their effects on a music session would suspend the one of this app.
+    overrides: [
+        "AudioFX",
+        "MusicFX",
+    ],
+    optimize: {
+        optimize: true,
+        shrink_resources: true,
+    },
+}

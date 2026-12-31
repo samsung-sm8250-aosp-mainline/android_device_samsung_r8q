@@ -1,0 +1,7 @@
+service vendor.dolbyd /vendor/bin/dolby/dolbyd
+    class hal
+    user audioserver
+    group audio
+    socket dolby stream 0660 audioserver audio
+    rlimit rtprio 10 10
+    task_profiles ProcessCapacityHigh HighPerformance

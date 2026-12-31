@@ -35,6 +35,15 @@ PRODUCT_PACKAGES += \
     alsa-ucm-conf-link-conf.d_sm8250_samsung-SamsungGalaxyS20FE \
     alsa-ucm-conf-link-conf.d_sm8250_samsung-SamsungGalaxyS20FE-
 
+ifneq ($(wildcard vendor/samsung/r8q-firmware/dolby),)
+PRODUCT_PACKAGES += \
+    SamsungDAP \
+    libdolbybridge
+
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/configs/audio/audio_effects.xml:$(TARGET_COPY_OUT_ODM)/etc/audio_effects.xml
+endif
+
 # Bluetooth
 TARGET_BLUETOOTH_HAL := default-aidl
 

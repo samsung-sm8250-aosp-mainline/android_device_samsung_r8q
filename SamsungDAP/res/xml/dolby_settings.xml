@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:title="@string/dolby_title">
+
+    <com.android.settingslib.widget.TopIntroPreference
+        android:key="intro"
+        android:persistent="false"
+        android:title="@string/intro" />
+
+    <com.android.settingslib.widget.MainSwitchPreference
+        android:key="enable"
+        android:persistent="false"
+        android:title="@string/enable" />
+
+    <com.android.settingslib.widget.SelectorWithWidgetPreference
+        android:dependency="enable"
+        android:key="auto"
+        android:persistent="false"
+        android:title="@string/mode_auto" />
+
+    <com.android.settingslib.widget.SelectorWithWidgetPreference
+        android:dependency="enable"
+        android:key="game"
+        android:persistent="false"
+        android:title="@string/mode_game" />
+
+    <com.android.settingslib.widget.SelectorWithWidgetPreference
+        android:dependency="enable"
+        android:key="game_1"
+        android:persistent="false"
+        android:title="@string/mode_game_1" />
+
+    <com.android.settingslib.widget.SelectorWithWidgetPreference
+        android:dependency="enable"
+        android:key="game_2"
+        android:persistent="false"
+        android:title="@string/mode_game_2" />
+
+    <com.android.settingslib.widget.SelectorWithWidgetPreference
+        android:dependency="enable"
+        android:key="movie"
+        android:persistent="false"
+        android:title="@string/mode_movie" />
+
+    <com.android.settingslib.widget.SelectorWithWidgetPreference
+        android:dependency="enable"
+        android:key="music"
+        android:persistent="false"
+        android:title="@string/mode_music" />
+
+    <com.android.settingslib.widget.SelectorWithWidgetPreference
+        android:dependency="enable"
+        android:key="none"
+        android:persistent="false"
+        android:title="@string/mode_none" />
+
+    <com.android.settingslib.widget.SelectorWithWidgetPreference
+        android:dependency="enable"
+        android:key="spatial"
+        android:persistent="false"
+        android:title="@string/mode_spatial" />
+
+    <com.android.settingslib.widget.SelectorWithWidgetPreference
+        android:dependency="enable"
+        android:key="voice"
+        android:persistent="false"
+        android:title="@string/mode_voice" />
+
+</PreferenceScreen>

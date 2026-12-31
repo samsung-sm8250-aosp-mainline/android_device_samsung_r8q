@@ -1,0 +1,25 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_library_shared {
+    name: "libdolbybridge",
+    srcs: ["effect.c"],
+    vendor: true,
+    compile_multilib: "64",
+    relative_install_path: "soundfx",
+    init_rc: ["dolbyd.rc"],
+    header_libs: ["libhardware_headers"],
+    shared_libs: ["liblog"],
+    required: [
+        "dolbyd",
+        "dolbyd-libraries",
+        "dolbyd-tuning",
+    ],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+    ],
+}

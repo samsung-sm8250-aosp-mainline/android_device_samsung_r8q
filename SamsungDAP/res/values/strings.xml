@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="dolby_title" translatable="false">Dolby Atmos</string>
+    <string name="enable">Enable Dolby Atmos</string>
+    <string name="intro">Adjusts music and videos to what you listen to, on the speakers and on headphones</string>
+    <string name="mode_auto">Auto</string>
+    <string name="mode_game">Game</string>
+    <string name="mode_game_1">Game 1</string>
+    <string name="mode_game_2">Game 2</string>
+    <string name="mode_movie">Movie</string>
+    <string name="mode_music">Music</string>
+    <string name="mode_none">No profile</string>
+    <string name="mode_spatial">Spatial audio</string>
+    <string name="mode_voice">Voice</string>
+</resources>
