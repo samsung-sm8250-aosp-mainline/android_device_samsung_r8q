@@ -16,4 +16,7 @@
     <string name="mode_none">No profile</string>
     <string name="mode_spatial">Spatial audio</string>
     <string name="mode_voice">Voice</string>
+    <string name="soundbooster_summary">Samsung\'s tuning of the speakers: fuller and louder sound, with or without Dolby Atmos</string>
+    <string name="soundbooster_title" translatable="false">SoundBooster</string>
+    <string name="speakers">Speakers</string>
 </resources>

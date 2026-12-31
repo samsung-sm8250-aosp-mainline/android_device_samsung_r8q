@@ -71,4 +71,15 @@
         android:persistent="false"
         android:title="@string/mode_voice" />
 
+    <PreferenceCategory
+        android:key="speakers"
+        android:title="@string/speakers">
+
+        <SwitchPreferenceCompat
+            android:key="soundbooster"
+            android:persistent="false"
+            android:summary="@string/soundbooster_summary"
+            android:title="@string/soundbooster_title" />
+    </PreferenceCategory>
+
 </PreferenceScreen>

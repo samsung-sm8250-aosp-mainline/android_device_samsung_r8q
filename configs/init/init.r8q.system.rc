@@ -16,3 +16,7 @@ on boot
 on boot
     write /proc/sys/net/ipv4/conf/all/arp_evict_nocarrier 0
     write /proc/sys/net/ipv6/conf/all/ndisc_evict_nocarrier 0
+
+# The switch of SamsungDAP
+on property:persist.sys.r8q.soundbooster=*
+    write /sys/module/q6routing/parameters/soundbooster ${persist.sys.r8q.soundbooster}

@@ -14,6 +14,7 @@ import android.content.SharedPreferences;
 import android.media.AudioAttributes;
 import android.media.AudioDeviceAttributes;
 import android.media.AudioManager;
+import android.os.SystemProperties;
 import android.util.Log;
 
 import java.util.List;
@@ -24,6 +25,10 @@ public final class DolbyApp extends Application {
 
     private static final String KEY_ENABLED = "enabled";
     private static final String KEY_MODE = "mode";
+    private static final String KEY_SOUNDBOOSTER = "soundbooster";
+
+    /** init passes it to the kernel, also at boot. */
+    private static final String PROP_SOUNDBOOSTER = "persist.sys.r8q.soundbooster";
 
     private static final AudioAttributes MEDIA =
             new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build();
@@ -94,6 +99,17 @@ public final class DolbyApp extends Application {
     void setMode(Mode mode) {
         mPrefs.edit().putString(KEY_MODE, mode.key).apply();
         apply();
+    }
+
+    /** Samsung's tuning of the speakers runs in the audio DSP, apart from Dolby. */
+    boolean isSoundBoosterEnabled() {
+        return SystemProperties.getBoolean(PROP_SOUNDBOOSTER, true);
+    }
+
+    void setSoundBoosterEnabled(boolean enabled) {
+        SystemProperties.set(PROP_SOUNDBOOSTER, enabled ? "1" : "0");
+        // Only to tell the listeners.
+        mPrefs.edit().putBoolean(KEY_SOUNDBOOSTER, enabled).apply();
     }
 
     private boolean apply() {

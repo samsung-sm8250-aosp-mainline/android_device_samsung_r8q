@@ -8,6 +8,8 @@ package org.vanadium.dap;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 
+import androidx.preference.SwitchPreferenceCompat;
+
 import com.android.settingslib.widget.MainSwitchPreference;
 import com.android.settingslib.widget.SelectorWithWidgetPreference;
 import com.android.settingslib.widget.SettingsBasePreferenceFragment;
@@ -20,6 +22,7 @@ public final class DolbyFragment extends SettingsBasePreferenceFragment {
 
     private DolbyApp mApp;
     private MainSwitchPreference mSwitch;
+    private SwitchPreferenceCompat mSoundBooster;
 
     @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
@@ -36,6 +39,12 @@ public final class DolbyFragment extends SettingsBasePreferenceFragment {
                 return true;
             });
         }
+
+        mSoundBooster = findPreference("soundbooster");
+        mSoundBooster.setOnPreferenceChangeListener((preference, enabled) -> {
+            mApp.setSoundBoosterEnabled((Boolean) enabled);
+            return true;
+        });
     }
 
     @Override
@@ -57,5 +66,6 @@ public final class DolbyFragment extends SettingsBasePreferenceFragment {
             final SelectorWithWidgetPreference preference = findPreference(mode.key);
             preference.setChecked(mode == mApp.getMode());
         }
+        mSoundBooster.setChecked(mApp.isSoundBoosterEnabled());
     }
 }

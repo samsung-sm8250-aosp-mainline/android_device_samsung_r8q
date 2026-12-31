@@ -15,4 +15,6 @@
     <string name="mode_none">Nenhum perfil</string>
     <string name="mode_spatial">Áudio espacial</string>
     <string name="mode_voice">Voz</string>
+    <string name="soundbooster_summary">Ajuste da Samsung para os alto-falantes: som mais cheio e mais alto, com ou sem o Dolby Atmos</string>
+    <string name="speakers">Alto-falantes</string>
 </resources>
