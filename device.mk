@@ -271,3 +271,7 @@ PRODUCT_SOONG_NAMESPACES += \
 
 # VINTF
 TARGET_FOLLOWS_LATEST_VINTF_TARGET_LEVEL := true
+
+# WebView
+# The phone runs only 64-bit apps. Set to false to keep the 32-bit library.
+$(call soong_config_set_bool,chromium_webview,strip_unused_jni_arch,true)
