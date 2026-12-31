@@ -8,3 +8,6 @@ allow init vendor_persist_sensors_file:dir { rename reparent };
 allow init vendor_persist_sensors_file:file link;
 allow init vendor_sysfs_iommu_groups:file w_file_perms;
 allow init vendor_sysfs_soundbooster:file w_file_perms;
+
+# The kernel opens the linker of the 32-bit Dolby service as init.
+allow init vendor_dolby_linker_file:file { r_file_perms execute map };

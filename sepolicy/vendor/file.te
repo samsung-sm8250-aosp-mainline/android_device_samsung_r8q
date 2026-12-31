@@ -1,4 +1,5 @@
 type sdx55_tftp_data_file, file_type, data_file_type;
+type vendor_dolby_linker_file, file_type, vendor_file_type;
 type vendor_dolby_socket, file_type;
 type vendor_efs_file, file_type, contextmount_type, vendor_file_type;
 type vendor_sec_efs_file, file_type, contextmount_type, vendor_file_type;

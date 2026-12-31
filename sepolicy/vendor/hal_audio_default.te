@@ -1,2 +1,3 @@
 # The 32-bit Dolby service runs in the same domain.
 allow hal_audio_default vendor_dolby_socket:sock_file write;
+allow hal_audio_default vendor_dolby_linker_file:file { r_file_perms execute map };
