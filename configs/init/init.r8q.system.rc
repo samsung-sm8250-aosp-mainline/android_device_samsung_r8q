@@ -10,3 +10,9 @@ on post-fs-data
 # for 120 fps: let it invalidate its IOMMU in batches.
 on boot
     write /sys/devices/platform/soc@0/aa00000.video-codec/iommu_group/type DMA-FQ
+
+# The link goes down for a moment when Wi-Fi changes to another access point or
+# band. Keep the neighbors, or Android takes the router for unreachable.
+on boot
+    write /proc/sys/net/ipv4/conf/all/arp_evict_nocarrier 0
+    write /proc/sys/net/ipv6/conf/all/ndisc_evict_nocarrier 0
