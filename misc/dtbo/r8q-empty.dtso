@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Empty overlay for the dtbo partition. The Samsung bootloader does not
+ * boot without an overlay that matches the board and refers to a label
+ * of the main device tree. Revision 0 matches every board revision.
+ */
+/dts-v1/;
+/plugin/;
+
+/ {
+	model = "Samsung Galaxy S20 FE";
+	compatible = "samsung,r8q", "qcom,sm8250";
+	qcom,board-id = <8 0>;
+	dtbo-version = <0>;
+};
+
+&soc {
+};

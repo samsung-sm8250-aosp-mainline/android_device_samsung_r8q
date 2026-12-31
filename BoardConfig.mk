@@ -12,28 +12,36 @@ include device/mainline/qcom-common/BoardConfigMainlineQcomCommon.mk
 AB_OTA_UPDATER := false
 
 # Boot parameters
-BOARD_BOOTCONFIG := \
+# The bootloader appends its own parameters, such as another boot_devices.
+# The first one counts, so keep the androidboot parameters here.
+BOARD_KERNEL_CMDLINE := \
     $(MAINLINE_COMMON_ANDROIDBOOT_PARAMS) \
     $(MAINLINE_QCOM_SOC_ANDROIDBOOT_PARAMS) \
     androidboot.hardware=r8q \
-    androidboot.verifiedbootstate=orange
-
-BOARD_KERNEL_CMDLINE := \
     $(MAINLINE_COMMON_KERNEL_PARAMS) \
     arm-smmu.disable_bypass=0 \
     fw_devlink.sync_state=timeout \
-    i2c_qcom_geni.r8q_force_fifo=1 \
     irqchip.gicv3_pseudo_nmi=1 \
-    msm.r8q_zap_dyn=1 \
-    msm.r8q_zap_secvid=0 \
-    msm.transparent_hugepage=0 \
     panic=30 \
     cpuidle.governor=teo \
     pcie_aspm=powersave
 
+# The bootloader ignores the extra_cmdline field of the boot image. Put module
+# parameters in configs/modprobe/modules.options instead.
+ifneq ($(shell [ $$(printf '%s' '$(strip $(BOARD_KERNEL_CMDLINE))' | wc -c) -lt 512 ] && echo true),true)
+$(error BOARD_KERNEL_CMDLINE must be shorter than 512 characters)
+endif
+
 # Bootloader
-BOARD_BOOT_HEADER_VERSION := 4
-BOARD_MKBOOTIMG_ARGS += --header_version $(BOARD_BOOT_HEADER_VERSION)
+# There is no vendor_boot partition, which the versions 3 and 4 require
+BOARD_BOOT_HEADER_VERSION := 2
+BOARD_INCLUDE_DTB_IN_BOOTIMG := true
+BOARD_KERNEL_BASE := 0x00000000
+BOARD_KERNEL_PAGESIZE := 4096
+BOARD_MKBOOTIMG_ARGS += \
+    --dtb_offset 0x01f00000 \
+    --header_version $(BOARD_BOOT_HEADER_VERSION)
+BOARD_PREBUILT_DTBOIMAGE := $(DEVICE_PATH)/prebuilts/dtbo.img
 
 # Display
 TARGET_SCREEN_DENSITY := 420
@@ -51,6 +59,8 @@ BOARD_MESA3D_MESON_ARGS += --wrap-mode=nofallback
 
 # Kernel
 BOARD_KERNEL_IMAGE_NAME := Image
+TARGET_DTB_LIST_WILDCARD := qcom/sm8250-samsung-r8q
+TARGET_KERNEL_DTB := qcom/sm8250-samsung-r8q.dtb
 TARGET_KERNEL_SOURCE := kernel/mainline/sm8250
 TARGET_KERNEL_CONFIG := defconfig
 TARGET_KERNEL_CONFIG_EXT := \
@@ -81,6 +91,9 @@ RECOVERY_KERNEL_MODULES := \
 BOOT_KERNEL_MODULES := \
     $(BOARD_VENDOR_KERNEL_MODULES_LOAD)
 
+BOARD_GENERIC_RAMDISK_KERNEL_MODULES_OPTIONS_FILE := $(DEVICE_PATH)/configs/modprobe/modules.options
+BOARD_RECOVERY_KERNEL_MODULES_OPTIONS_FILE := $(DEVICE_PATH)/configs/modprobe/modules.options
+
 TARGET_AUTO_COLLECT_KERNEL_MODULE_DEPS := true
 
 # OTA
@@ -90,7 +103,7 @@ TARGET_OTA_ASSERT_DEVICE := r8q
 BOARD_USES_METADATA_PARTITION := true
 
 BOARD_BOOTIMAGE_PARTITION_SIZE := 67108864
-BOARD_CACHEIMAGE_PARTITION_SIZE := 629145600
+BOARD_DTBOIMG_PARTITION_SIZE := 10485760
 BOARD_RECOVERYIMAGE_PARTITION_SIZE := 82694144
 
 DLKM_PARTITIONS := system_dlkm vendor_dlkm

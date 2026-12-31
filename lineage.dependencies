@@ -8,10 +8,6 @@
     "target_path": "kernel/mainline/configs"
   },
   {
-    "repository": "android_prebuilts_bootmgr",
-    "target_path": "prebuilts/bootmgr"
-  },
-  {
     "repository": "android_vendor_samsung_r8q-firmware",
     "target_path": "vendor/samsung/r8q-firmware"
   }

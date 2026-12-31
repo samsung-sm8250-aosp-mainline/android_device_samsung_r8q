@@ -41,12 +41,6 @@ on property:vendor.r8q.modem.simslotcount=2
     setprop ro.vendor.multisim.simslotcount 2
     setprop persist.radio.multisim.config dsds
 
-# Serial number
-# Set it in this action: a property trigger would run after the USB gadget setup
-on post-fs
-    exec_start vendor.r8q-efs-serialno
-    setprop ro.serialno ${vendor.r8q.serialno}
-
 # Mount
 on fs
     mkdir /mnt/vendor/efs 0771 system system
@@ -76,12 +70,6 @@ service vendor.r8q-dp-reprobe-sh /vendor/bin/init.r8q.dp_reprobe.sh
 service vendor.r8q-efs-bt-addr /vendor/bin/init.r8q.efs.sh bt_addr
     user root
     group root system radio bluetooth
-    oneshot
-    disabled
-
-service vendor.r8q-efs-serialno /vendor/bin/init.r8q.efs.sh serialno
-    user root
-    group root
     oneshot
     disabled
 

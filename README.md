@@ -2,7 +2,7 @@
 
 This tree covers the Galaxy S20 FE models with a Snapdragon 865 (`r8q`). The Exynos model (`r8s`) is not supported.
 
-Last updated: 29/12/2026 | Kernel: `7.4.0`
+Last updated: 30/12/2026 | Kernel: `7.4.0`
 
 ## Status
 
@@ -85,9 +85,28 @@ It also includes KernelSU ([@sKernelSU](https://t.me/sKernelSU) v3.3.2+19).
 
 ## Install
 
-1. Flash `lineage-24.0-*-UNOFFICIAL-r8q.zip` in the custom recovery. It installs U-Boot to the `boot` partition, and formats the `cache` partition to store GRUB, the kernel and the ramdisks.
+1. Flash `lineage-24.0-*-UNOFFICIAL-r8q.zip` in the custom recovery. It installs the kernel to the `boot` partition and an empty overlay to the `dtbo` partition, and formats the `cache` partition.
 2. Format data if you are coming from another ROM.
-3. Reboot. The GRUB menu can also start the recovery of the build.
+3. Reboot.
+
+The build does not replace your custom recovery. To use the recovery of the build, flash its `recovery.img` to the `recovery` partition.
+
+To go back to a ROM with a downstream kernel, restore the `dtbo` partition of the stock firmware too.
+
+## How it boots
+
+The Samsung bootloader starts the kernel directly, without U-Boot or GRUB. It sets these limits:
+
+- There is no `vendor_boot` partition, so the images use the boot image header version 2. The first stage modules are in the ramdisk.
+- It only passes on the first 512 characters of the kernel command line. Module parameters are in `configs/modprobe/modules.options` instead.
+- It requires a matching overlay in the `dtbo` partition, and a device tree with symbols to apply it to. `prebuilts/dtbo.img` holds an empty overlay for all board revisions. Its source is `misc/dtbo/r8q-empty.dtso`.
+- It passes on a KASLR seed of zeros, so KASLR is off.
+
+To build `prebuilts/dtbo.img`:
+
+    dtc -@ -I dts -O dtb -o r8q-empty.dtbo misc/dtbo/r8q-empty.dtso
+    mkdtboimg create prebuilts/dtbo.img --page_size=4096 r8q-empty.dtbo
+    truncate -s 4096 prebuilts/dtbo.img
 
 ## Known issues
 

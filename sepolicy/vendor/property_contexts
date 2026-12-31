@@ -1,7 +1,6 @@
 ro.vendor.fingerprint.	u:object_r:vendor_r8q_fingerprint_prop:s0
 vendor.display.vds_allow_hwc	u:object_r:vendor_display_vds_prop:s0	exact bool
 vendor.r8q.modem.	u:object_r:vendor_r8q_modem_prop:s0
-vendor.r8q.serialno	u:object_r:vendor_r8q_serialno_prop:s0	exact string
 vendor.sensors.ssc.	u:object_r:vendor_sensors_ssc_prop:s0
 vendor.thermal.config	u:object_r:vendor_r8q_thermal_config_prop:s0	exact string
 vendor.vibrator.	u:object_r:vendor_vibrator_prop:s0

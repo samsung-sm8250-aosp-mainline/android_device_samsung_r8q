@@ -33,9 +33,11 @@ case "$1" in
             command -v "$tool" >/dev/null
         done
         check_partition super 10292822016
-        check_partition boot "$3"
+        check_partition boot "$2"
         check_unmounted
-        check_partition cache "$2"
+        check_partition dtbo "$3"
+        check_unmounted
+        check_partition cache 4096
         unmount_cache
         check_unmounted
         mkdir -p /cache
@@ -50,9 +52,6 @@ case "$1" in
         ;;
     ready)
         check_partition "$2" "$3"
-        if [ "$2" = cache ]; then
-            unmount_cache
-        fi
         check_unmounted
         ;;
     verify)

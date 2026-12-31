@@ -3,7 +3,8 @@ version 1
 
 update-super
 
-flash cache
+flash dtbo
+flash boot
 
 flash system_dlkm
 flash vendor_dlkm
