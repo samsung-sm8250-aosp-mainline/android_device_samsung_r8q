@@ -8,6 +8,8 @@
     <!-- Software navigation bar -->
     <bool name="config_showNavigationBar">true</bool>
 
+    <bool name="config_enableWifiDisplay">true</bool>
+
     <!-- Display brightness and auto-brightness -->
     <integer name="config_screenBrightnessSettingMinimum">11</integer>
     <item name="config_screenBrightnessSettingMinimumFloat" format="float" type="dimen">0.04</item>
