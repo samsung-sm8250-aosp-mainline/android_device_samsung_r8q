@@ -95,9 +95,11 @@ PRODUCT_COPY_FILES += \
     vendor/samsung/r8q-firmware/adreno/a650_zap.mbn:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8250/a650_zap.mbn \
     vendor/samsung/r8q-firmware/adreno/a650_zap.b00:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8250/a650_zap.b00 \
     vendor/samsung/r8q-firmware/adreno/a650_zap.b01:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8250/a650_zap.b01 \
-    vendor/samsung/r8q-firmware/adreno/a650_zap.b02:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8250/a650_zap.b02
+    vendor/samsung/r8q-firmware/adreno/a650_zap.b02:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8250/a650_zap.b02 \
+    $(call find-copy-subdir-files,*,vendor/samsung/r8q-firmware/speaker/cirrus,$(TARGET_COPY_OUT_VENDOR)/firmware/cirrus) \
+    vendor/samsung/r8q-firmware/speaker/soundbooster.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8250/Samsung/r8q/soundbooster.bin
 else
-$(warning vendor/samsung/r8q-firmware not found; Adreno 650 zap shader will be missing)
+$(warning vendor/samsung/r8q-firmware not found; the Adreno 650 zap shader and the speaker firmware will be missing)
 endif
 
 # GNSS

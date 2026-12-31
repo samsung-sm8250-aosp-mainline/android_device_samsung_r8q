@@ -15,6 +15,26 @@ case "$1" in
         fi
         chmod 0444 /mnt/vendor/bt_addr
         ;;
+    speaker_cal)
+        efs=/mnt/vendor/sec_efs/cirrus
+        # <file> <value without a calibration>
+        cal() {
+            value=
+            read -r value < "$efs/$1"
+            [ "${value:-0}" -gt 0 ] || value=$2
+            echo "$value"
+        }
+        # <amplifier> <suffix of its files>
+        apply() {
+            node=/sys/devices/platform/soc@0/ac0000.geniqup/a8c000.i2c/i2c-11/$1/calibration
+            cal rdc_cal$2 8580 > $node/r0
+            cal temp_cal 23 > $node/ambient
+            cal vsc_cal$2 0 > $node/vsc
+            cal isc_cal$2 0 > $node/isc
+        }
+        apply 11-0041 ""
+        apply 11-0040 _r
+        ;;
     sim_slots)
         factory=/mnt/vendor/r8q-sim/factory.prop
         key='^[[:space:]]*([[:alnum:]_-]+\.)*'

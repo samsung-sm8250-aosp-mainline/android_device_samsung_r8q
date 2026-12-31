@@ -26,6 +26,11 @@ on post-fs
     # Assign local QRTR node ID before post-fs-data starts ModemManager / sdx55_sahara
     exec - root -- /vendor/bin/qrtr-cfg 1
 
+# The audio HAL starts the firmware of the speaker amplifiers, which takes its
+# factory calibration only at that moment.
+on early-boot
+    exec_start vendor.r8q-efs-speaker-cal
+
 # Detect Single-SIM vs Dual-SIM (DSDS) hardware from Samsung EFS factory.prop
 # Runs after load_persist_props_action (post-fs-data) and before class_start main
 on early-boot
@@ -80,6 +85,12 @@ service vendor.r8q-efs-bt-addr /vendor/bin/init.r8q.efs.sh bt_addr
 service vendor.r8q-efs-sim-slots /vendor/bin/init.r8q.efs.sh sim_slots ${persist.radio.multisim.config:-ssss}
     user root
     group root system radio bluetooth
+    oneshot
+    disabled
+
+service vendor.r8q-efs-speaker-cal /vendor/bin/init.r8q.efs.sh speaker_cal
+    user root
+    group root audio
     oneshot
     disabled
 
