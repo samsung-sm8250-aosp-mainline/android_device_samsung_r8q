@@ -24,7 +24,7 @@ Last updated: 01/01/2027 | Kernel: `7.4.0`
 | NFC | yes | NXP and Samsung controllers |
 | Modem | yes | |
 | GNSS | yes | |
-| Fingerprint | partial | See known issues. Unlocking with the display off is untested with the STM controller |
+| Fingerprint | yes | Works with both touch controllers |
 | Accelerometer, gyroscope, magnetometer, light | yes | |
 | Proximity | yes | Detected by the touchscreen |
 | USB / ADB | yes | |
@@ -110,7 +110,3 @@ To build `prebuilts/dtbo.img`:
     dtc -@ -I dts -O dtb -o r8q-empty.dtbo misc/dtbo/r8q-empty.dtso
     mkdtboimg create prebuilts/dtbo.img --page_size=4096 r8q-empty.dtbo
     truncate -s 4096 prebuilts/dtbo.img
-
-## Known issues
-
-- The fingerprint service may crash in a Samsung library.
