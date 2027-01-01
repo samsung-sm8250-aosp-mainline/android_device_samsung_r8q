@@ -2,5 +2,6 @@
 <resources>
     <bool name="config_wifiSuspendOptimizationsEnabled">false</bool>
     <bool name="config_wifi5ghzSupport">true</bool>
+    <bool name="config_wifi_background_scan_support">true</bool>
     <bool name="config_wifi_softap_ieee80211ac_supported">true</bool>
 </resources>
