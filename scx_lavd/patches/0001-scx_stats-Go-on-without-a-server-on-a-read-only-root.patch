@@ -1,0 +1,41 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: "s-k-y.e" <doubledashdot@gmail.com>
+Date: Fri, 1 Jan 2027 08:47:12 -0300
+Subject: [PATCH 1/2] scx_stats: Go on without a server on a read-only root
+
+Android has no /var, so the server cannot create the directory of its
+socket and the scheduler exits. The statistics are optional: warn and
+go on without them.
+
+Assisted-by: LLM
+Assisted-by: Claude Opus 5.6
+Signed-off-by: s-k-y.e <doubledashdot@gmail.com>
+---
+ rust/scx_stats/src/server.rs | 11 +++++++++--
+ 1 file changed, 9 insertions(+), 2 deletions(-)
+
+diff --git a/rust/scx_stats/src/server.rs b/rust/scx_stats/src/server.rs
+index 808266c..ad24052 100644
+--- a/rust/scx_stats/src/server.rs
++++ b/rust/scx_stats/src/server.rs
+@@ -722,8 +722,15 @@ where
+         }
+         let path = &self.path.as_ref().unwrap();
+ 
+-        if let Some(dir) = path.parent() {
+-            std::fs::create_dir_all(dir).with_context(|| format!("creating {dir:?}"))?;
++        if let Some(dir) = path.parent()
++            && let Err(e) = std::fs::create_dir_all(dir)
++        {
++            // The root of Android is read-only and has no /var
++            if e.kind() == std::io::ErrorKind::ReadOnlyFilesystem {
++                warn!("No statistics, cannot create {dir:?}: {e}");
++                return Ok(self);
++            }
++            return Err(e).with_context(|| format!("creating {dir:?}"));
+         }
+ 
+         let res = std::fs::remove_file(path);
+-- 
+2.55.0
+

@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+
+# The kernel goes back to its own scheduler when the service stops
+service scx_lavd /system_ext/bin/scx_lavd
+    user root
+    group root
+    disabled
+    oneshot
+
+on property:sys.boot_completed=1 && property:persist.sys.r8q.lavd=true
+    start scx_lavd
+
+on property:persist.sys.r8q.lavd=false
+    stop scx_lavd

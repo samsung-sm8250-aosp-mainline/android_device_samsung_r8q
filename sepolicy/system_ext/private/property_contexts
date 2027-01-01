@@ -1,1 +1,2 @@
 persist.sys.r8q.soundbooster	u:object_r:r8q_soundbooster_prop:s0	exact bool
+persist.sys.r8q.lavd		u:object_r:r8q_lavd_prop:s0	exact bool

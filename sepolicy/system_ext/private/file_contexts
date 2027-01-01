@@ -1,1 +1,2 @@
 /data/nfc(/.*)?		u:object_r:nfc_data_file:s0
+/system_ext/bin/scx_lavd	u:object_r:bpfloader_exec:s0

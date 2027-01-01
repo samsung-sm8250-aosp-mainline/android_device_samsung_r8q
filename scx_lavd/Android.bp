@@ -1,0 +1,24 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+license {
+    name: "scx_lavd_license",
+    license_kinds: ["SPDX-license-identifier-GPL-2.0-only"],
+    license_text: ["LICENSE"],
+}
+
+cc_prebuilt_binary {
+    name: "scx_lavd",
+    licenses: ["scx_lavd_license"],
+    srcs: ["scx_lavd"],
+    init_rc: ["scx_lavd.rc"],
+    system_ext_specific: true,
+    compile_multilib: "64",
+    // Statically linked with glibc
+    check_elf_files: false,
+    strip: {
+        none: true,
+    },
+}

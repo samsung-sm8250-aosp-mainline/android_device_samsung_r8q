@@ -2,7 +2,7 @@
 
 This tree covers the Galaxy S20 FE models with a Snapdragon 865 (`r8q`). The Exynos model (`r8s`) is not supported.
 
-Last updated: 31/12/2026 | Kernel: `7.4.0`
+Last updated: 01/01/2027 | Kernel: `7.4.0`
 
 ## Status
 
@@ -73,6 +73,8 @@ The local manifest replaces these LineageOS repositories with [forks](https://gi
 The branch above already includes the patches it needs from `device/mainline/common/docs/KERNEL_PATCHES.md`.
 
 It also includes KernelSU ([@sKernelSU](https://t.me/sKernelSU) v3.3.2+19).
+
+The kernel can load other CPU schedulers through `sched_ext`. The build includes LAVD, the scheduler for games on the Steam Deck. It is off by default, as it uses more power. See [scx_lavd](scx_lavd/README.md).
 
 ## Build
 

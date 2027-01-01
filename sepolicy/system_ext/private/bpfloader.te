@@ -1,0 +1,13 @@
+# scx_lavd runs in this domain, the only one that may load BPF programs
+allow bpfloader config_gz:file r_file_perms;
+allow bpfloader proc_ftrace_enabled:file r_file_perms;
+allow bpfloader sysfs_btf:file map;
+r_dir_file(bpfloader, sysfs_sched_ext)
+userdebug_or_eng(`allow bpfloader debugfs_tracing_debug:file r_file_perms;')
+
+# Energy model
+allow bpfloader self:netlink_generic_socket create_socket_perms_no_ioctl;
+
+# It works without them
+dontaudit bpfloader cgroup:file r_file_perms;
+dontaudit bpfloader self:capability sys_resource;

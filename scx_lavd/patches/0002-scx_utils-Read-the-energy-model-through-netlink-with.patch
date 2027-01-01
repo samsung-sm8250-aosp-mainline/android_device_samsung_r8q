@@ -1,0 +1,342 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: "s-k-y.e" <doubledashdot@gmail.com>
+Date: Fri, 1 Jan 2027 08:47:12 -0300
+Subject: [PATCH 2/2] scx_utils: Read the energy model through netlink without
+ debugfs
+
+The energy model is only read from debugfs, which Android does not
+mount. The kernel also publishes it through the generic netlink family
+"dev-energymodel": use that when debugfs is missing.
+
+On a Galaxy S20 FE, both ways give the same performance domains.
+
+Assisted-by: LLM
+Assisted-by: Claude Opus 5.6
+Signed-off-by: s-k-y.e <doubledashdot@gmail.com>
+---
+ rust/scx_utils/src/energy_model.rs         |  24 +-
+ rust/scx_utils/src/energy_model_netlink.rs | 247 +++++++++++++++++++++
+ rust/scx_utils/src/lib.rs                  |   1 +
+ 3 files changed, 264 insertions(+), 8 deletions(-)
+ create mode 100644 rust/scx_utils/src/energy_model_netlink.rs
+
+diff --git a/rust/scx_utils/src/energy_model.rs b/rust/scx_utils/src/energy_model.rs
+index 640ae8f..fd24110 100644
+--- a/rust/scx_utils/src/energy_model.rs
++++ b/rust/scx_utils/src/energy_model.rs
+@@ -14,8 +14,10 @@
+ use crate::Cpumask;
+ use crate::compat;
+ use crate::compat::ROOT_PREFIX;
++use crate::energy_model_netlink;
+ use crate::misc::read_from_file;
+ use crate::topology::cpus_online;
++use anyhow::Context;
+ use anyhow::Result;
+ use anyhow::bail;
+ use glob::glob;
+@@ -78,22 +80,28 @@ pub struct EnergyModel {
+ impl EnergyModel {
+     pub fn has_energy_model() -> bool {
+         get_pd_paths().is_ok()
++            || (ROOT_PREFIX.is_empty() && energy_model_netlink::perf_domains().is_ok())
+     }
+ 
+     /// Build a complete EnergyModel
+     pub fn new() -> Result<EnergyModel> {
+         let mut perf_doms = BTreeMap::new();
+-        let pd_paths = match get_pd_paths() {
+-            Ok(pd_paths) => pd_paths,
+-            Err(_) => {
+-                bail!("Fail to locate the energy model directory");
++        match get_pd_paths() {
++            Ok(pd_paths) => {
++                for (pd_id, pd_path) in pd_paths {
++                    let pd = PerfDomain::new(pd_id, pd_path)?;
++                    perf_doms.insert(pd.id, pd);
++                }
++            }
++            // A root prefix is a copy of another system, so do not mix it with
++            // the energy model of this kernel.
++            Err(_) if ROOT_PREFIX.is_empty() => {
++                perf_doms = energy_model_netlink::perf_domains()
++                    .context("Fail to locate the energy model directory")?;
+             }
++            Err(_) => bail!("Fail to locate the energy model directory"),
+         };
+ 
+-        for (pd_id, pd_path) in pd_paths {
+-            let pd = PerfDomain::new(pd_id, pd_path)?;
+-            perf_doms.insert(pd.id, pd);
+-        }
+         let perf_doms = Self::restrict_to_online(perf_doms, &cpus_online()?);
+         let eq_perf_doms = Self::group_perf_doms(&perf_doms);
+ 
+diff --git a/rust/scx_utils/src/energy_model_netlink.rs b/rust/scx_utils/src/energy_model_netlink.rs
+new file mode 100644
+index 0000000..3b20b5f
+--- /dev/null
++++ b/rust/scx_utils/src/energy_model_netlink.rs
+@@ -0,0 +1,247 @@
++// SPDX-License-Identifier: GPL-2.0
++//
++// This software may be used and distributed according to the terms of the
++// GNU General Public License version 2.
++
++//! Read the energy model through the dev-energymodel generic netlink family.
++//!
++//! Android does not mount debugfs, so this is the only way to get the energy
++//! model there. The interface is in Documentation/netlink/specs/dev-energymodel.yaml
++//! of the kernel.
++
++use crate::Cpumask;
++use crate::energy_model::{PerfDomain, PerfState};
++use anyhow::{Context, Result, bail};
++use std::collections::BTreeMap;
++use std::io::Error;
++use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
++
++const FAMILY_NAME: &[u8] = b"dev-energymodel\0";
++const FAMILY_VERSION: u8 = 1;
++
++const CMD_GET_PERF_DOMAINS: u8 = 1;
++const CMD_GET_PERF_TABLE: u8 = 2;
++
++const PERF_DOMAIN_ID: u16 = 2;
++const PERF_DOMAIN_CPUS: u16 = 4;
++
++const PERF_TABLE_ID: u16 = 1;
++const PERF_TABLE_STATE: u16 = 2;
++
++const PERF_STATE_PERFORMANCE: u16 = 2;
++const PERF_STATE_FREQUENCY: u16 = 3;
++const PERF_STATE_POWER: u16 = 4;
++const PERF_STATE_COST: u16 = 5;
++const PERF_STATE_FLAGS: u16 = 6;
++const PERF_STATE_INEFFICIENT: u64 = 1;
++
++const NLMSG_HDRLEN: usize = 16;
++const GENL_HDRLEN: usize = 4;
++const NLA_HDRLEN: usize = 4;
++
++fn align4(len: usize) -> usize {
++    (len + 3) & !3
++}
++
++fn read_u16(data: &[u8], offset: usize) -> Option<u16> {
++    Some(u16::from_ne_bytes(data.get(offset..offset + 2)?.try_into().ok()?))
++}
++
++fn read_u32(data: &[u8], offset: usize) -> Option<u32> {
++    Some(u32::from_ne_bytes(data.get(offset..offset + 4)?.try_into().ok()?))
++}
++
++fn read_u64(data: &[u8]) -> Option<u64> {
++    Some(u64::from_ne_bytes(data.get(..8)?.try_into().ok()?))
++}
++
++/// Split @data into the types and payloads of its attributes.
++fn attrs(mut data: &[u8]) -> Vec<(u16, &[u8])> {
++    let mut out = vec![];
++    while let (Some(len), Some(ty)) = (read_u16(data, 0), read_u16(data, 2)) {
++        let len = len as usize;
++        if len < NLA_HDRLEN || len > data.len() {
++            break;
++        }
++        out.push((ty & libc::NLA_TYPE_MASK as u16, &data[NLA_HDRLEN..len]));
++        data = &data[align4(len).min(data.len())..];
++    }
++    out
++}
++
++struct Socket {
++    fd: OwnedFd,
++    seq: u32,
++}
++
++impl Socket {
++    fn new() -> Result<Self> {
++        let fd = unsafe {
++            libc::socket(
++                libc::AF_NETLINK,
++                libc::SOCK_RAW | libc::SOCK_CLOEXEC,
++                libc::NETLINK_GENERIC,
++            )
++        };
++        if fd < 0 {
++            return Err(Error::last_os_error()).context("opening a generic netlink socket");
++        }
++        Ok(Self {
++            fd: unsafe { OwnedFd::from_raw_fd(fd) },
++            seq: 0,
++        })
++    }
++
++    /// Send one command and return the attributes of every reply message.
++    fn request(
++        &mut self,
++        family: u16,
++        version: u8,
++        cmd: u8,
++        dump: bool,
++        attr: Option<(u16, &[u8])>,
++    ) -> Result<Vec<Vec<u8>>> {
++        self.seq += 1;
++        // Ask for an acknowledgment, so that every request ends with a message
++        let flags = libc::NLM_F_REQUEST | if dump { libc::NLM_F_DUMP } else { libc::NLM_F_ACK };
++
++        let mut msg = vec![0u8; 4];
++        msg.extend_from_slice(&family.to_ne_bytes());
++        msg.extend_from_slice(&(flags as u16).to_ne_bytes());
++        msg.extend_from_slice(&self.seq.to_ne_bytes());
++        msg.extend_from_slice(&0u32.to_ne_bytes());
++        msg.extend_from_slice(&[cmd, version, 0, 0]);
++        if let Some((ty, data)) = attr {
++            msg.extend_from_slice(&((NLA_HDRLEN + data.len()) as u16).to_ne_bytes());
++            msg.extend_from_slice(&ty.to_ne_bytes());
++            msg.extend_from_slice(data);
++            msg.resize(align4(msg.len()), 0);
++        }
++        let len = (msg.len() as u32).to_ne_bytes();
++        msg[..4].copy_from_slice(&len);
++
++        let fd = self.fd.as_raw_fd();
++        if unsafe { libc::send(fd, msg.as_ptr().cast(), msg.len(), 0) } != msg.len() as isize {
++            return Err(Error::last_os_error()).context("sending a netlink request");
++        }
++
++        let mut replies = vec![];
++        let mut buf = vec![0u8; 65536];
++        loop {
++            let n = unsafe { libc::recv(fd, buf.as_mut_ptr().cast(), buf.len(), libc::MSG_TRUNC) };
++            if n < 0 {
++                return Err(Error::last_os_error()).context("receiving a netlink reply");
++            }
++            let Some(mut data) = buf.get(..n as usize) else {
++                bail!("netlink reply of {n} bytes is too large");
++            };
++            while let (Some(len), Some(ty)) = (read_u32(data, 0), read_u16(data, 4)) {
++                let len = len as usize;
++                if len < NLMSG_HDRLEN || len > data.len() {
++                    bail!("malformed netlink reply");
++                }
++                let payload = &data[NLMSG_HDRLEN..len];
++                match ty as i32 {
++                    libc::NLMSG_ERROR | libc::NLMSG_DONE => {
++                        // NLMSG_DONE only has an error code if the dump failed
++                        let err = read_u32(payload, 0).unwrap_or(0) as i32;
++                        if err != 0 {
++                            return Err(Error::from_raw_os_error(-err)).context("netlink request");
++                        }
++                        return Ok(replies);
++                    }
++                    _ => replies.push(payload.get(GENL_HDRLEN..).unwrap_or_default().to_vec()),
++                }
++                data = &data[align4(len).min(data.len())..];
++            }
++        }
++    }
++
++    fn family_id(&mut self) -> Result<u16> {
++        let replies = self.request(
++            libc::GENL_ID_CTRL as u16,
++            1,
++            libc::CTRL_CMD_GETFAMILY as u8,
++            false,
++            Some((libc::CTRL_ATTR_FAMILY_NAME as u16, FAMILY_NAME)),
++        )?;
++        replies
++            .iter()
++            .flat_map(|r| attrs(r))
++            .find(|(ty, _)| *ty == libc::CTRL_ATTR_FAMILY_ID as u16)
++            .and_then(|(_, data)| read_u16(data, 0))
++            .context("no id for the dev-energymodel family")
++    }
++}
++
++fn perf_state(data: &[u8]) -> PerfState {
++    let get = |ty| {
++        attrs(data)
++            .into_iter()
++            .find(|(t, _)| *t == ty)
++            .and_then(|(_, data)| read_u64(data))
++            .unwrap_or(0)
++    };
++    PerfState {
++        cost: get(PERF_STATE_COST) as usize,
++        frequency: get(PERF_STATE_FREQUENCY) as usize,
++        inefficient: (get(PERF_STATE_FLAGS) & PERF_STATE_INEFFICIENT) as usize,
++        performance: get(PERF_STATE_PERFORMANCE) as usize,
++        power: get(PERF_STATE_POWER) as usize,
++    }
++}
++
++/// Read all performance domains of the CPUs, in the order of their first CPU.
++pub(crate) fn perf_domains() -> Result<BTreeMap<usize, PerfDomain>> {
++    let mut socket = Socket::new()?;
++    let family = socket.family_id()?;
++
++    let mut doms = vec![];
++    for reply in socket.request(family, FAMILY_VERSION, CMD_GET_PERF_DOMAINS, true, None)? {
++        let mut kernel_id = None;
++        let mut span = Cpumask::new();
++        for (ty, data) in attrs(&reply) {
++            match ty {
++                PERF_DOMAIN_ID => kernel_id = read_u32(data, 0),
++                PERF_DOMAIN_CPUS => {
++                    let cpu = read_u64(data).context("malformed CPU of a performance domain")?;
++                    span.set_cpu(cpu as usize)?;
++                }
++                _ => {}
++            }
++        }
++        if let (Some(kernel_id), false) = (kernel_id, span.is_empty()) {
++            doms.push((kernel_id, span));
++        }
++    }
++    doms.sort_by_key(|(_, span)| span.iter().next());
++
++    let mut perf_doms = BTreeMap::new();
++    for (id, (kernel_id, span)) in doms.into_iter().enumerate() {
++        let attr = Some((PERF_TABLE_ID, &kernel_id.to_ne_bytes()[..]));
++        let mut perf_table = BTreeMap::new();
++        for reply in socket.request(family, FAMILY_VERSION, CMD_GET_PERF_TABLE, false, attr)? {
++            for (ty, data) in attrs(&reply) {
++                if ty == PERF_TABLE_STATE {
++                    let ps = perf_state(data);
++                    perf_table.insert(ps.performance, ps.into());
++                }
++            }
++        }
++        if perf_table.is_empty() {
++            bail!("performance domain {kernel_id} has no states");
++        }
++        perf_doms.insert(
++            id,
++            PerfDomain {
++                id,
++                span,
++                perf_table,
++            },
++        );
++    }
++    if perf_doms.is_empty() {
++        bail!("There is no performance domain.");
++    }
++    Ok(perf_doms)
++}
+diff --git a/rust/scx_utils/src/lib.rs b/rust/scx_utils/src/lib.rs
+index 0daef8b..2b2cca0 100644
+--- a/rust/scx_utils/src/lib.rs
++++ b/rust/scx_utils/src/lib.rs
+@@ -78,6 +78,7 @@ pub use topology::get_primary_cpus;
+ pub use topology::testutils;
+ 
+ mod energy_model;
++mod energy_model_netlink;
+ pub use energy_model::EnergyModel;
+ pub use energy_model::EqPerfDomain;
+ pub use energy_model::PerfDomain;
+-- 
+2.55.0
+

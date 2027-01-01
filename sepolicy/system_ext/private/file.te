@@ -1,0 +1,2 @@
+type proc_ftrace_enabled, fs_type, proc_type;
+type sysfs_sched_ext, fs_type, sysfs_type;
