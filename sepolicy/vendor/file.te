@@ -4,6 +4,7 @@ type vendor_dolby_socket, file_type;
 type vendor_efs_file, file_type, contextmount_type, vendor_file_type;
 type vendor_sec_efs_file, file_type, contextmount_type, vendor_file_type;
 type vendor_r8q_biometrics_data_file, file_type, data_file_type;
+type vendor_sysfs_bootargs, fs_type, sysfs_type;
 type vendor_sysfs_bypass_charging, fs_type, sysfs_type;
 type vendor_sysfs_double_tap, fs_type, sysfs_type;
 type vendor_sysfs_fod, fs_type, sysfs_type;

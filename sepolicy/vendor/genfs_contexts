@@ -15,6 +15,9 @@ genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/980000.i2c/i2c-0/0-0069/po
 genfscon sysfs /devices/platform/i2c-wpc/i2c-19/19-003b/power_supply							u:object_r:sysfs_batteryinfo:s0
 genfscon sysfs /devices/platform/i2c-wpc/i2c-19/19-003b/power_supply/wireless/tx_enable				u:object_r:vendor_sysfs_powershare:s0
 
+# Boot arguments
+genfscon sysfs /firmware/devicetree/base/chosen/bootargs	u:object_r:vendor_sysfs_bootargs:s0
+
 # IOMMU
 genfscon sysfs /kernel/iommu_groups	u:object_r:vendor_sysfs_iommu_groups:s0
 

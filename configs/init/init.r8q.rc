@@ -50,6 +50,16 @@ on property:vendor.r8q.modem.simslotcount=2
     setprop ro.vendor.multisim.simslotcount 2
     setprop persist.radio.multisim.config dsds
 
+# Default network types: 2G, 3G and 4G, and also 5G on the models that have it
+on early-boot
+    exec_start vendor.r8q-efs-model
+
+on property:vendor.r8q.modem.nr=0
+    setprop ro.telephony.default_network 9,9
+
+on property:vendor.r8q.modem.nr=1
+    setprop ro.telephony.default_network 26,26
+
 # Mount
 on fs
     mkdir /mnt/vendor/efs 0771 system system
@@ -79,6 +89,12 @@ service vendor.r8q-dp-reprobe-sh /vendor/bin/init.r8q.dp_reprobe.sh
 service vendor.r8q-efs-bt-addr /vendor/bin/init.r8q.efs.sh bt_addr
     user root
     group root system radio bluetooth
+    oneshot
+    disabled
+
+service vendor.r8q-efs-model /vendor/bin/init.r8q.efs.sh model
+    user root
+    group root
     oneshot
     disabled
 

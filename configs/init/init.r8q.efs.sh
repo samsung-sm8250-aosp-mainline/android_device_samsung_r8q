@@ -51,4 +51,12 @@ case "$1" in
         fi
         setprop vendor.r8q.modem.simslotcount "$slots"
         ;;
+    model)
+        # The kernel cuts /proc/cmdline off before the model
+        case " $(tr '\0' ' ' < /sys/firmware/devicetree/base/chosen/bootargs) " in
+            *" androidboot.em.model=SM-G780G "*) nr=0 ;;
+            *) nr=1 ;;
+        esac
+        setprop vendor.r8q.modem.nr "$nr"
+        ;;
 esac

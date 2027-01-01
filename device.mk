@@ -246,9 +246,6 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.telephony.subscription.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.telephony.subscription.xml
 endif
 
-PRODUCT_VENDOR_PROPERTIES += \
-    ro.telephony.default_network=9
-
 # Recovery
 PRODUCT_COPY_FILES += \
     system/extras/ext4_utils/mke2fs.conf:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/mke2fs.conf
