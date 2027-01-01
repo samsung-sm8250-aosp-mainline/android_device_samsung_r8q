@@ -169,3 +169,7 @@ SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/system_ext/private
 ifneq ($(LINEAGE_BUILD),)
 BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor/lineage
 endif
+
+# Wi-Fi
+# The driver runs these together on up to two channels, see `iw phy`
+WIFI_HAL_INTERFACE_COMBINATIONS := {{{STA}, 1}, {{AP, P2P}, 1}}
