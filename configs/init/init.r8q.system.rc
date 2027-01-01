@@ -20,3 +20,9 @@ on boot
 # The switch of SamsungDAP
 on property:persist.sys.r8q.soundbooster=*
     write /sys/module/q6routing/parameters/soundbooster ${persist.sys.r8q.soundbooster}
+
+# Values of the Steam Deck, for games and their launchers. They are from
+# steamos-customizations, Copyright (c) 2022 Valve Corporation.
+on boot
+    write /proc/sys/vm/max_map_count 2147483642
+    write /proc/sys/net/ipv4/tcp_fin_timeout 5
