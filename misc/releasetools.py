@@ -18,14 +18,15 @@ def ReadHelper(info):
 
 
 def CheckBoot(data):
-    if (data[:8] != b"ANDROID!" or
-            struct.unpack_from("<II", data, 36) != (PAGE_SIZE, 2)):
-        raise ValueError("Expected an Android v2 boot image with 4096-byte pages")
-    if struct.unpack_from("<I", data, 1648)[0] == 0:
-        raise ValueError("Missing device tree in the boot image")
-    if any(data[608:1632]):
-        raise ValueError("The bootloader ignores everything after 512 "
-                         "characters of the kernel command line")
+    if data[:8] != b"ANDROID!" or struct.unpack_from("<I", data, 40)[0] != 3:
+        raise ValueError("Expected an Android v3 boot image")
+
+
+def CheckVendorBoot(data):
+    if data[:8] != b"VNDRBOOT" or struct.unpack_from("<II", data, 8) != (3, PAGE_SIZE):
+        raise ValueError("Expected an Android v3 vendor_boot image with 4096-byte pages")
+    if struct.unpack_from("<I", data, 2100)[0] == 0:
+        raise ValueError("Missing device tree in the vendor_boot image")
 
 
 def CheckDtbo(data):
@@ -33,12 +34,15 @@ def CheckDtbo(data):
         raise ValueError("Invalid dtbo image")
 
 
-def Run(info, args):
+def Command(args):
     command = '"{}", {}'.format(HELPER, args)
-    info.script.AppendExtra(
-        'assert(ifelse(run_program("/system/bin/sh", "-c", "exit 0") == "0", '
-        'run_program("/system/bin/sh", %s), run_program("/sbin/sh", %s)) == "0");'
-        % (command, command))
+    return ('ifelse(run_program("/system/bin/sh", "-c", "exit 0") == "0", '
+            'run_program("/system/bin/sh", %s), run_program("/sbin/sh", %s)) == "0"'
+            % (command, command))
+
+
+def Run(info, args):
+    info.script.AppendExtra('assert(%s);' % Command(args))
 
 
 def Verify(info, partition, data):
@@ -54,13 +58,25 @@ def FullOTA_Assertions(info):
 
     dtbo = info.input_zip.read("IMAGES/dtbo.img")
     CheckDtbo(dtbo)
+    vendor_boot = info.input_zip.read("IMAGES/vendor_boot.img")
+    CheckVendorBoot(vendor_boot)
 
     common.ZipWriteStr(info.output_zip, "r8q-install.sh", ReadHelper(info))
     common.ZipWriteStr(info.output_zip, "dtbo.img", dtbo)
+    common.ZipWriteStr(info.output_zip, "vendor_boot.img", vendor_boot)
     info.script.AppendExtra('assert(package_extract_file("r8q-install.sh", "%s"));' % HELPER)
+    info.script.AppendExtra(
+        '%s || abort("Verification is enabled in vbmeta, so this ROM would not start. '
+        'Nothing was changed. Flash a vbmeta image with disabled verification first.");' %
+        Command('"check_vbmeta"'))
     info.script.Print("r8q: checking partitions before formatting cache as ext4...")
-    Run(info, '"prepare", "%d", "%d"' %
-        (int(info.info_dict["boot_size"]), len(dtbo)))
+    Run(info, '"prepare", "%d", "%d", "%d"' %
+        (int(info.info_dict["boot_size"]), len(dtbo), len(vendor_boot)))
+    info.script.Print("r8q: checking the vendor_boot partition...")
+    info.script.AppendExtra(
+        '%s || abort("Could not create the vendor_boot partition. '
+        'The installed system was not changed.");' %
+        Command('"vendor_boot", "%d"' % len(vendor_boot)))
 
 
 def FullOTA_PostValidate(info):
@@ -72,6 +88,14 @@ def FullOTA_PostValidate(info):
     info.script.AppendExtra(
         'assert(package_extract_file("dtbo.img", "/dev/block/by-name/dtbo"));')
     Verify(info, "dtbo", dtbo)
+    # A boot image with header version 2 ignores this partition, so the previous
+    # one still starts if the installation stops here.
+    vendor_boot = info.output_zip.read("vendor_boot.img")
+    info.script.Print("r8q: installing vendor_boot.img...")
+    Run(info, '"ready", "vendor_boot", "%d"' % len(vendor_boot))
+    info.script.AppendExtra(
+        'assert(package_extract_file("vendor_boot.img", "/dev/block/by-name/vendor_boot"));')
+    Verify(info, "vendor_boot", vendor_boot)
 
 
 def FullOTA_InstallEnd(info):

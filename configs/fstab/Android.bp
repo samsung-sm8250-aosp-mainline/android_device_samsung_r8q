@@ -7,6 +7,5 @@ prebuilt_etc {
     name: "fstab.r8q",
     src: "fstab.r8q",
     vendor: true,
-    ramdisk_available: true,
     recovery_available: true,
 }

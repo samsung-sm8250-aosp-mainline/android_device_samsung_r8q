@@ -4,6 +4,7 @@ version 1
 update-super
 
 flash dtbo
+flash vendor_boot
 flash boot
 
 flash system_dlkm

@@ -114,12 +114,12 @@ PRODUCT_PACKAGES += \
 PRODUCT_BUILD_BOOT_IMAGE := true
 PRODUCT_BUILD_RAMDISK_IMAGE := true
 PRODUCT_BUILD_RECOVERY_IMAGE := true
+PRODUCT_BUILD_VENDOR_BOOT_IMAGE := true
 
 # Init
 PRODUCT_PACKAGES += \
     e2fsck_ramdisk \
     fstab.r8q \
-    fstab.r8q.ramdisk \
     init.r8q.rc \
     init.r8q.dp_reprobe.sh \
     init.r8q.efs.sh \

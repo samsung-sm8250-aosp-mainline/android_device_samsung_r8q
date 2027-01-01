@@ -2,7 +2,7 @@
 
 This tree covers the Galaxy S20 FE models with a Snapdragon 865 (`r8q`). The Exynos model (`r8s`) is not supported.
 
-Last updated: 30/12/2026 | Kernel: `7.4.0`
+Last updated: 31/12/2026 | Kernel: `7.4.0`
 
 ## Status
 
@@ -85,7 +85,7 @@ It also includes KernelSU ([@sKernelSU](https://t.me/sKernelSU) v3.3.2+19).
 
 ## Install
 
-1. Flash `lineage-24.0-*-UNOFFICIAL-r8q.zip` in the custom recovery. It installs the kernel to the `boot` partition and an empty overlay to the `dtbo` partition, and formats the `cache` partition.
+1. Flash `lineage-24.0-*-UNOFFICIAL-r8q.zip` in the custom recovery. It installs the kernel to the `boot` partition, the device tree and the first stage modules to the `vendor_boot` partition, and an empty overlay to the `dtbo` partition, and formats the `cache` partition.
 2. Format data if you are coming from another ROM.
 3. Reboot.
 
@@ -97,8 +97,9 @@ To go back to a ROM with a downstream kernel, restore the `dtbo` partition of th
 
 The Samsung bootloader starts the kernel directly, without U-Boot or GRUB. It sets these limits:
 
-- There is no `vendor_boot` partition, so the images use the boot image header version 2. The first stage modules are in the ramdisk.
-- It only passes on the first 512 characters of the kernel command line. Module parameters are in `configs/modprobe/modules.options` instead.
+- It supports the boot image header versions up to 3. Version 3 requires a `vendor_boot` partition, which the phone does not come with, so the installer renames the unused `logdump` partition once. It changes only the name in the partition table, and keeps the old table and contents in `/cache/recovery/r8q-logdump` until the next installation. The bootloader only loads `vendor_boot` if verification is disabled in `vbmeta`, which the installer checks first. It has no support for bootconfig, so version 4 is not used. The recovery image has version 2, so it starts without `vendor_boot`.
+- With version 3 it always adds `androidboot.force_normal_boot=1`, so the first stage uses `first_stage_ramdisk` in the vendor ramdisk as its root.
+- With version 2 it only passes on the first 512 characters of the kernel command line. With version 3 it passes on more, but the kernel keeps 2047 characters and the bootloader adds about 2100. Module parameters are in `configs/modprobe/modules.options` instead.
 - It requires a matching overlay in the `dtbo` partition, and a device tree with symbols to apply it to. `prebuilts/dtbo.img` holds an empty overlay for all board revisions. Its source is `misc/dtbo/r8q-empty.dtso`.
 - It passes on a KASLR seed of zeros, so KASLR is off.
 

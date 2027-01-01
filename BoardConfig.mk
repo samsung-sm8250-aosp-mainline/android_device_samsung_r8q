@@ -26,21 +26,28 @@ BOARD_KERNEL_CMDLINE := \
     cpuidle.governor=teo \
     pcie_aspm=powersave
 
-# The bootloader ignores the extra_cmdline field of the boot image. Put module
+# The recovery image has header version 2, and the bootloader ignores the
+# extra_cmdline field of it. The kernel keeps 2047 characters, of which the
+# bootloader needs the rest. Put module
 # parameters in configs/modprobe/modules.options instead.
 ifneq ($(shell [ $$(printf '%s' '$(strip $(BOARD_KERNEL_CMDLINE))' | wc -c) -lt 512 ] && echo true),true)
 $(error BOARD_KERNEL_CMDLINE must be shorter than 512 characters)
 endif
 
 # Bootloader
-# There is no vendor_boot partition, which the versions 3 and 4 require
-BOARD_BOOT_HEADER_VERSION := 2
+# The installer renames the logdump partition to vendor_boot, see README.md. The bootloader has
+# no support for bootconfig, which the version 4 requires.
+BOARD_BOOT_HEADER_VERSION := 3
 BOARD_INCLUDE_DTB_IN_BOOTIMG := true
 BOARD_KERNEL_BASE := 0x00000000
 BOARD_KERNEL_PAGESIZE := 4096
 BOARD_MKBOOTIMG_ARGS += \
     --dtb_offset 0x01f00000 \
     --header_version $(BOARD_BOOT_HEADER_VERSION)
+# The recovery has to start without vendor_boot
+BOARD_RECOVERY_MKBOOTIMG_ARGS := \
+    --dtb_offset 0x01f00000 \
+    --header_version 2
 BOARD_PREBUILT_DTBOIMAGE := $(DEVICE_PATH)/prebuilts/dtbo.img
 
 # Display
@@ -91,8 +98,8 @@ RECOVERY_KERNEL_MODULES := \
 BOOT_KERNEL_MODULES := \
     $(BOARD_VENDOR_KERNEL_MODULES_LOAD)
 
-BOARD_GENERIC_RAMDISK_KERNEL_MODULES_OPTIONS_FILE := $(DEVICE_PATH)/configs/modprobe/modules.options
 BOARD_RECOVERY_KERNEL_MODULES_OPTIONS_FILE := $(DEVICE_PATH)/configs/modprobe/modules.options
+BOARD_VENDOR_RAMDISK_KERNEL_MODULES_OPTIONS_FILE := $(DEVICE_PATH)/configs/modprobe/modules.options
 
 TARGET_AUTO_COLLECT_KERNEL_MODULE_DEPS := true
 
@@ -106,6 +113,7 @@ BOARD_BOOTIMAGE_PARTITION_SIZE := 67108864
 BOARD_CACHEIMAGE_PARTITION_SIZE := 629145600
 BOARD_DTBOIMG_PARTITION_SIZE := 10485760
 BOARD_RECOVERYIMAGE_PARTITION_SIZE := 82694144
+BOARD_VENDOR_BOOTIMAGE_PARTITION_SIZE := 16777216
 
 DLKM_PARTITIONS := system_dlkm vendor_dlkm
 SSI_PARTITIONS := product system system_ext
