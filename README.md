@@ -24,7 +24,7 @@ Last updated: 01/01/2027 | Kernel: `7.4.0`
 | NFC | yes | NXP and Samsung controllers |
 | Modem | yes | |
 | GNSS | yes | |
-| Fingerprint | partial | See known issues |
+| Fingerprint | partial | See known issues. Unlocking with the display off is untested with the STM controller |
 | Accelerometer, gyroscope, magnetometer, light | yes | |
 | Proximity | yes | Detected by the touchscreen |
 | USB / ADB | yes | |

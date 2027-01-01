@@ -60,15 +60,15 @@ vendor.remoteproc.cdsp.ignore=1
 vendor.remoteproc.mpss.ignore=1
 
 # Sensors
-# The touch controller detects proximity, and is ready before the sensor DSP.
-# Wait for more than that one sensor.
+# The touch controller detects proximity and a finger on the fingerprint
+# reader, and is ready before the sensor DSP. Wait for more than those two.
 vendor.sensors.iio.fts5cu56a.proximity_near_level=0.5
 vendor.sensors.iio.fts5cu56a.threshold_events=true
 vendor.sensors.iio.zt7650.proximity_near_level=0.5
 vendor.sensors.iio.zt7650.threshold_events=true
 vendor.sensors.ssc.sensors=accel,gyro,magn,light
 vendor.sensors.ssc.discovery_wait_ms=5000
-vendor.sensors.wait_for_sensors=4
+vendor.sensors.wait_for_sensors=5
 
 # Vibrator
 vendor.vibrator.resonant_frequency_hz=180
