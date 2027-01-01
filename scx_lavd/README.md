@@ -6,12 +6,13 @@ LAVD (Latency-criticality Aware Virtual Deadline) is a CPU scheduler for games. 
 - License: GPL-2.0-only, see `LICENSE`
 - Copyright (c) 2024 Valve Corporation
 
-It is off by default. To turn it on, and off again with `false`:
+It is off by default. The SGSR app can run it only in games, or always. In the first case, it starts when a game opens and stops 10 seconds after the game is left. Starting takes about 4 seconds. Apps that do not say that they are games can be chosen by hand.
 
-    adb root
-    adb shell setprop persist.sys.r8q.lavd true
+The same with adb, with `0` for off, `1` for only in games and `2` for always:
 
-The setting survives a reboot. If the program stops, the kernel goes back to its own scheduler.
+    adb shell settings put global game_scheduler 1
+
+If the program stops, the kernel goes back to its own scheduler.
 
 ## Why it is off
 

@@ -58,7 +58,7 @@ The local manifest replaces these LineageOS repositories with [forks](https://gi
 | Path | Purpose |
 |------|---------|
 | external/v4l2_codec2 | Fixes video decoding and encoding, adds H.264 beyond 4K |
-| frameworks/base | Fixes the lock screen coming back after unlocking |
+| frameworks/base | Fixes the lock screen coming back after unlocking, adds SGSR and the scheduler for games |
 | frameworks/native | Fixes the EGL shader cache |
 | hardware/interfaces | Fixes Bluetooth recovery and wake alarms |
 | packages/apps/Aperture | Adds HDR photos, open gate and 6K video |
@@ -74,7 +74,7 @@ The branch above already includes the patches it needs from `device/mainline/com
 
 It also includes KernelSU ([@sKernelSU](https://t.me/sKernelSU) v3.3.2+19).
 
-The kernel can load other CPU schedulers through `sched_ext`. The build includes LAVD, the scheduler for games on the Steam Deck. It is off by default, as it uses more power. See [scx_lavd](scx_lavd/README.md).
+The kernel can load other CPU schedulers through `sched_ext`. The build includes LAVD, the scheduler for games on the Steam Deck. It is off by default, as it uses more power, and the SGSR app can run it only in games. See [scx_lavd](scx_lavd/README.md).
 
 ## Build
 

@@ -7,8 +7,9 @@ service scx_lavd /system_ext/bin/scx_lavd
     disabled
     oneshot
 
-on property:sys.boot_completed=1 && property:persist.sys.r8q.lavd=true
+# Set by GameSchedulerController in frameworks/base
+on property:sys.game_scheduler=1
     start scx_lavd
 
-on property:persist.sys.r8q.lavd=false
+on property:sys.game_scheduler=0
     stop scx_lavd

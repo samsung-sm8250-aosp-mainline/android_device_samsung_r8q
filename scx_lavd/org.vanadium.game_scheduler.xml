@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<permissions>
+    <!-- Tells the framework and the SGSR app that sys.game_scheduler has an effect. -->
+    <feature name="org.vanadium.game_scheduler" />
+</permissions>
