@@ -103,6 +103,9 @@
     <bool name="config_dozeAlwaysOnEnabled">false</bool>
     <bool name="config_enableBurnInProtection">true</bool>
 
+    <!-- Gestures while the display is off. The touch controller detects them. -->
+    <bool name="config_supportDoubleTapWake">true</bool>
+
     <!-- Display cutout -->
     <string translatable="false" name="config_mainBuiltInDisplayCutout">M 510,60 a 20,20 0 1 0 60,0 a 20,20 0 1 0 -60,0 Z @left</string>
     <string translatable="false" name="config_mainBuiltInDisplayCutoutRectApproximation">M 478,0 h 120 v 120 h -120 Z @left</string>

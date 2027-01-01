@@ -1,0 +1,4 @@
+service vendor.power-r8q /vendor/bin/hw/android.hardware.power-service.r8q
+    class hal
+    user system
+    group system

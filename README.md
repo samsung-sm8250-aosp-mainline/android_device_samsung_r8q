@@ -10,7 +10,7 @@ Last updated: 01/01/2027 | Kernel: `7.4.0`
 |---------|-------|-------|
 | Boot | yes | SELinux is enforcing |
 | Display | yes | 60 Hz and 120 Hz |
-| Touch | yes | |
+| Touch | yes | Double tap to wake is untested with the STM controller |
 | GPU | yes | Freedreno and Turnip |
 | Audio | yes | |
 | Video decoding | yes | H.264, HEVC and VP9 |

@@ -9,6 +9,9 @@ DEVICE_PATH := device/samsung/r8q
 TARGET_AUDIO_HAL := mainline
 TARGET_AUDIO_MAINLINE_UCM_PROFILES := base
 
+# Power
+TARGET_POWER_HAL := r8q
+
 # Radio
 TARGET_RADIO_HAL := mm-radio
 
@@ -201,6 +204,9 @@ PRODUCT_COPY_FILES += \
 
 # Power
 TARGET_SUPPORTS_SUSPEND := true
+
+PRODUCT_PACKAGES += \
+    android.hardware.power-service.r8q
 
 ifneq ($(LINEAGE_BUILD),)
 PRODUCT_PACKAGES += \
