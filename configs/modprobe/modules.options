@@ -1,2 +1,2 @@
 options i2c_qcom_geni r8q_force_fifo=1
-options msm r8q_zap_dyn=1 r8q_zap_secvid=0 transparent_hugepage=0
+options msm r8q_zap_dyn=1 r8q_zap_secvid=0 transparent_hugepage=0 fbdev=0
