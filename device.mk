@@ -13,7 +13,7 @@ TARGET_AUDIO_MAINLINE_UCM_PROFILES := base
 TARGET_POWER_HAL := r8q
 
 # Radio
-TARGET_RADIO_HAL := mm-radio
+TARGET_RADIO_HAL := qmi
 
 # Sensors
 TARGET_SENSORS_HAL := mainline
@@ -224,6 +224,7 @@ endif
 PRODUCT_PACKAGES += \
     sdx55_sahara
 
+ifeq ($(TARGET_RADIO_HAL),mm-radio)
 PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/configs/modem/78-mm-r8q-sdx55m.rules:$(TARGET_COPY_OUT_VENDOR)/etc/ModemManager/udev-rules.d/78-mm-r8q-sdx55m.rules
 
@@ -236,6 +237,8 @@ PRODUCT_PACKAGES += \
     mm_udev_rules_candidate \
     mmcli \
     modem_manager.rc
+endif
+endif
 
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.telephony.calling.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.telephony.calling.xml \
@@ -244,7 +247,6 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.telephony.messaging.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.telephony.messaging.xml \
     frameworks/native/data/etc/android.hardware.telephony.radio.access.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.telephony.radio.access.xml \
     frameworks/native/data/etc/android.hardware.telephony.subscription.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.telephony.subscription.xml
-endif
 
 # Recovery
 PRODUCT_COPY_FILES += \
