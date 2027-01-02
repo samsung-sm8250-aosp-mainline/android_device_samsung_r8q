@@ -129,6 +129,9 @@
     <bool name="config_enableMultiUserUI">true</bool>
     <integer name="config_multiuserMaximumUsers">4</integer>
 
+    <!-- SIM cards can be changed while the phone is on -->
+    <bool name="config_hotswapCapable">true</bool>
+
     <!-- Storage -->
     <bool name="config_batterySdCardAccessibility">true</bool>
 
